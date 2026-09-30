@@ -1,0 +1,10 @@
+F:\LEXOR\bin\Debug\LEXOR.exe.config
+F:\LEXOR\bin\Debug\LEXOR.exe
+F:\LEXOR\bin\Debug\LEXOR.pdb
+F:\LEXOR\obj\Debug\LEXOR.csproj.AssemblyReference.cache
+F:\LEXOR\obj\Debug\LEXOR.Form1.resources
+F:\LEXOR\obj\Debug\LEXOR.Properties.Resources.resources
+F:\LEXOR\obj\Debug\LEXOR.csproj.GenerateResource.cache
+F:\LEXOR\obj\Debug\LEXOR.csproj.CoreCompileInputs.cache
+F:\LEXOR\obj\Debug\LEXOR.exe
+F:\LEXOR\obj\Debug\LEXOR.pdb
