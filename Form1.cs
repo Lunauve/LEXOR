@@ -16,5 +16,12 @@ namespace LEXOR
         {
             InitializeComponent();
         }
+
+        private void component_button_RUN_Click(object sender, EventArgs e)
+        {
+            string source = component_code_editor.Text;
+
+            component_console.Text = source;
+        }
     }
 }
