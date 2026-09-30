@@ -82,7 +82,7 @@
             this.Controls.Add(this.component_code_editor);
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Name = "Form1";
-            this.Text = "LEXOR Interpretter - TAN";
+            this.Text = "LEXOR Interpreter - TAN";
             this.ResumeLayout(false);
             this.PerformLayout();
 
