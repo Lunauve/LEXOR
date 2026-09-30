@@ -1,6 +1,7 @@
 ﻿namespace LEXOR
 {
-    partial class Form1
+    partial class 
+        Form1
     {
         /// <summary>
         /// Required designer variable.
@@ -37,6 +38,7 @@
             // 
             // component_code_editor
             // 
+            this.component_code_editor.AcceptsTab = true;
             this.component_code_editor.Location = new System.Drawing.Point(17, 19);
             this.component_code_editor.Name = "component_code_editor";
             this.component_code_editor.Size = new System.Drawing.Size(394, 970);
