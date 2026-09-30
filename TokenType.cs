@@ -76,6 +76,8 @@ namespace LEXOR
         Ampersand,      // &   (concatenator)
         Dollar,         // $   (newline / carriage return)
         Escape,          // [#] [[] []]  — escape code; lexeme holds the unwrapped char
+        Quote,          // '   (char literal delimiter)
+        DoubleQuote,    // "   (string literal delimiter)
 
         // ---- Special / control ----
         Unknown,

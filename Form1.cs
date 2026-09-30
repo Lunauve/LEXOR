@@ -21,7 +21,20 @@ namespace LEXOR
         {
             string source = component_code_editor.Text;
 
-            component_console.Text = source;
+            // Stage 1 of the pipeline: tokenize the editor's contents. For now the
+            // RUN button just DUMPS the token stream into the console pane, using
+            // Token's compact ToString override so each token reads as one row.
+            // (The parser and evaluator will replace this once they exist.)
+            Lexer lexer = new Lexer(source);
+            List<Token> tokens = lexer.ScanTokens();
+
+            StringBuilder output = new StringBuilder();
+            foreach (Token token in tokens)
+            {
+                output.AppendLine(token.ToString());
+            }
+
+            component_console.Text = output.ToString();
         }
     }
 }
