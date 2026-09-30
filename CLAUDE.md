@@ -1,0 +1,138 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in this repository.
+
+## What this project is
+
+**LEXOR** is a strongly-typed *"pure interpreter"* teaching language for Senior
+High School programming basics, created for a Programming Languages course. This
+repo builds an **interpreter for LEXOR** with a small WinForms GUI (a code editor
++ a console output pane + a RUN button).
+
+The authoritative language definition is `e:\Language Specification of LEXOR.pdf`
+(3 pages). The grammar is transcribed in full under **LEXOR language reference**
+below.
+
+### Hard constraints (do not violate — they fail the assignment)
+- The interpreter may be implemented in **any language EXCEPT Python and
+  JavaScript** (stated explicitly at the end of the spec). Chosen language: **C#**.
+- The grammar must be implemented as written. This is a course deliverable with a
+  fixed rubric; deviating from the language constraint or the grammar fails it.
+
+## Tech stack & build workflow
+
+- **C# on .NET Framework 4.7.2, WinForms.** `LEXOR.csproj` is a **legacy,
+  non-SDK** project.
+- **`LangVersion` is 9.0** so we can use `record` / `init`-only properties.
+- **`IsExternalInit.cs` shim is required.** .NET Framework 4.7.2's BCL lacks
+  `System.Runtime.CompilerServices.IsExternalInit`, which the compiler needs for
+  `init`/`record`. The empty shim in `IsExternalInit.cs` supplies it. Do not
+  delete it.
+- **Legacy csproj = NO file globbing.** Every new `.cs` file MUST be added as a
+  `<Compile Include="...">` item in `LEXOR.csproj`, or the compiler never sees it.
+- **Build in Visual Studio, NOT `dotnet build`.** The CLI fails on a pre-existing
+  WinForms `.resx` error (`MSB3823`/`MSB3822`) unrelated to interpreter code.
+  - To verify interpreter files (lexer/token/etc.) in isolation, compile them in a
+    throwaway SDK-style `net472` project in the scratchpad — that path builds and
+    runs clean without the WinForms baggage.
+
+## Current progress
+
+**Phase: lexer scaffolding.** The tokenizer's data model exists; the tokenizer
+loop and everything after it do not yet.
+
+Done:
+- `TokenType.cs` — the full token enum: literals, identifier, all reserved-word
+  keywords, operators, punctuation, `Unknown`, `EndOfFile`.
+- `Token.cs` — immutable `record Token(TokenType Type, string Lexeme, object?
+  Literal, int Line)` with a compact debug `ToString()`.
+- `IsExternalInit.cs` — the `init`/`record` shim (see above).
+- `Form1.cs` / `Program.cs` — WinForms shell. `component_button_RUN_Click`
+  currently just echoes the editor text (`component_code_editor.Text`) into
+  `component_console.Text` — a placeholder, not real execution.
+
+Not started yet (the actual pipeline):
+1. **Lexer** — scan source → `List<Token>`.
+2. **Parser** — tokens → AST (per grammar below).
+3. **Evaluator/interpreter** — walk the AST, run the program, produce output.
+4. Wire the pipeline into `component_button_RUN_Click` so RUN interprets the
+   editor's code and writes results to the console pane.
+
+### Design notes already baked in
+- **Two-word keyword phrases** (`SCRIPT AREA`, `START SCRIPT`, `END IF`,
+  `REPEAT WHEN`, …) are emitted as **two separate tokens** by the lexer; the
+  **parser** combines them, not the lexer.
+- Word-form logical operators `AND`/`OR`/`NOT` are their own token types.
+- `Literal` is populated **only** for the four literal token types (quotes
+  stripped for CHAR/STRING); it is `null` for keywords, operators, identifiers.
+
+## LEXOR language reference
+
+Condensed from the spec. When implementing a feature, follow this exactly.
+
+### Program structure
+- Every program starts with `SCRIPT AREA`.
+- All code goes between `START SCRIPT` and `END SCRIPT`.
+- All `DECLARE` statements come **immediately** after `START SCRIPT` —
+  declarations cannot appear anywhere else. Executable statements follow.
+- One statement per line.
+- Identifiers are **case-sensitive**; start with a letter or `_`, then letters,
+  underscores, or digits.
+- Reserved words are **ALL CAPS** and cannot be used as variable names.
+- Comments start with `%%` and may appear anywhere.
+- `$` = newline/carriage return. `&` = concatenator. `[ ]` = escape code
+  (`[#]`→`#`, `[[]`→`[`, `[]]`→`]`).
+- Chained assignment is allowed: `x=y=4`.
+
+### Data types
+- `INT` — whole number, 4 bytes.
+- `FLOAT` — number with decimal part, 4 bytes.
+- `CHAR` — single symbol, literal in single quotes, e.g. `'n'`.
+- `BOOL` — literal `TRUE`/`FALSE`, assigned as a string `"TRUE"` / `"FALSE"`.
+- Declaration forms:
+  `DECLARE INT x, y, z=5` / `DECLARE CHAR a_1='n'` / `DECLARE BOOL t="TRUE"`.
+
+### Operators (precedence high → low)
+- Arithmetic: `( )`; then `*` `/` `%`; then `+` `-`.
+- Comparison/relational: `>` `<` `>=` `<=` `==` `<>` (`<>` is not-equal).
+- Logical (on BOOL exprs): `AND`, `OR`, `NOT`. Form: `<BOOL> <op> <BOOL>`.
+- Unary: `+` (positive), `-` (negative).
+
+### I/O statements
+- `PRINT: <expr>` — writes formatted output; concatenate with `&`.
+- `SCAN: <var>[, <var>]*` — user enters values separated by commas, e.g.
+  `SCAN: x, y`.
+
+### Control flow (each block body is wrapped in START/END keywords)
+```
+IF (<BOOL expr>)
+START IF
+  <statement> ...
+END IF
+```
+- **IF-ELSE**: an `ELSE` after `END IF`, whose body is its own `START IF ... END IF`.
+- **ELSE IF**: `ELSE IF (<BOOL expr>)` with its own `START IF ... END IF`,
+  optionally ending in a final `ELSE`.
+- **FOR**: `FOR (initialization, condition, update)` then `START FOR ... END FOR`.
+- **REPEAT** (while-loop): `REPEAT WHEN (<BOOL expr>)` then
+  `START REPEAT ... END REPEAT`.
+
+### Verified worked examples (use as interpreter test cases)
+1. `DECLARE INT x, y, z=5`; `DECLARE CHAR a_1='n'`; `DECLARE BOOL t="TRUE"`;
+   `x=y=4`; `a_1='c'`; `PRINT: x & t & z & $ & a_1 & [#] & "last"`
+   → `4TRUE5` ⏎ `c#last`.
+2. `DECLARE INT xyz, abc=100`; `xyz = ((abc *5)/10 + 10) * -1`;
+   `PRINT: [[] & xyz & []]` → `[-60]`.
+3. `DECLARE INT a=100, b=200, c=300`; `DECLARE BOOL d="FALSE"`;
+   `d = (a < b AND c <>200)`; `PRINT: d` → `TRUE`.
+
+**Open ambiguity:** spec sample outputs show a leading space per line, but that
+looks like PDF formatting rather than literal output — confirm against a reference
+implementation before treating it as required.
+
+## Conventions
+- Keep interpreter code idiomatic C# and consistent with the existing
+  file/comment style (the current files are heavily commented explaining *why*).
+- Scope `#nullable enable` per-file (as `Token.cs` does) so the older WinForms
+  code doesn't get flooded with nullable warnings.
+- Prefer immutable `record`s for compiler data (tokens, AST nodes).
