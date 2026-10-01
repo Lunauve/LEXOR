@@ -101,6 +101,14 @@ Done:
   append `"\n"` to each code block so EOF line numbers match the editor).
   10.27 is the one that can't be checked automatically, because its
   expectation is written as a description. It does behave as described.
+- `tests/increment1_progressive_test_cases.txt` — 212 cases that build up
+  step by step: level 0 is the program frame, level 1 tests each of the six
+  increment-1 goals alone (A DECLARE, B assignment, C PRINT formatting, D
+  arithmetic, E relational, F logical), levels 2–6 test every combination of
+  2, 3, 4, 5 and all 6 goals, and level 7 tests reserved words (as names, and
+  not capitalized). Each expectation is the exact console text, including the
+  `Parse error:` / `Runtime error:` prefix. The user runs these tests
+  personally, so don't run them unless asked.
 
 Interpreter decisions (all [PROPOSED] expectations in the test file were
 adopted; keep them when extending):

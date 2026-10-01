@@ -1,0 +1,2451 @@
+%% =============================================================================
+%%  LEXOR — INCREMENT 1: PROGRESSIVE TEST CASES
+%% =============================================================================
+%%
+%%  Tests start very simple and get bigger one goal at a time:
+%%
+%%    LEVEL 0   Program structure only (the frame every program needs).
+%%    LEVEL 1   Each increment-1 goal ALONE.
+%%    LEVEL 2   Every combination of 2 goals   (15 combinations).
+%%    LEVEL 3   Every combination of 3 goals   (20 combinations).
+%%    LEVEL 4   Every combination of 4 goals   (15 combinations).
+%%    LEVEL 5   Every combination of 5 goals   ( 6 combinations).
+%%    LEVEL 6   All 6 goals together.
+%%    LEVEL 7   Reserved words: correct use, used as names, and NOT capitalized.
+%%
+%%  THE SIX GOALS OF INCREMENT 1
+%%    A  DECLARE      DECLARE with types, initializers, several names per line
+%%    B  ASSIGNMENT   x = value, reassignment, chained x = y = 4
+%%    C  PRINT        output formatting: & (concatenate), $ (newline), [ ] escapes
+%%    D  ARITHMETIC   + - * / %, unary + and -, parentheses
+%%    E  RELATIONAL   > < >= <= == <>
+%%    F  LOGICAL      AND OR NOT
+%%
+%%  Every test needs the program frame (SCRIPT AREA / START SCRIPT /
+%%  END SCRIPT) and some way to see a result, so these do NOT count as a goal:
+%%    * the frame itself,
+%%    * a plain `DECLARE <type> name` with no initializer (needed before
+%%      goal B can assign anything),
+%%    * `PRINT: <one value>` with no & / $ / escapes.
+%%
+%%  HOW TO USE
+%%    Copy everything between "---- CODE ----" and "---- EXPECTED CONSOLE ----"
+%%    into the editor and press RUN. The console should show EXACTLY the text
+%%    under "---- EXPECTED CONSOLE ----":
+%%      * "Parse error: Line N: ..."    nothing ran.
+%%      * "Runtime error: Line N: ..."  shown after anything already printed.
+%%      * "(no output)"                 the console stays empty.
+%%
+%%  TAGS:  [VALID] must run.  [ERROR] must be rejected with that message.
+%%         [QUESTION] current behavior that may still need a decision.
+%%
+%%  NOTE: these expectations are worked out by hand from the language rules
+%%  and the current error messages in Parser.cs / Interpreter.cs. They have
+%%  NOT been run.
+%% =============================================================================
+
+
+%% =============================================================================
+%%  LEVEL 0 — PROGRAM STRUCTURE
+%% =============================================================================
+
+#### TEST 0.1 — Smallest program [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- END ----
+
+#### TEST 0.2 — One PRINT [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "Hello, LEXOR"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Hello, LEXOR
+---- END ----
+
+#### TEST 0.3 — Comments and blank lines anywhere [VALID]
+---- CODE ----
+%% comment at the top
+SCRIPT AREA
+START SCRIPT
+
+  %% a comment inside
+  PRINT: "ok"   %% comment after code
+
+END SCRIPT
+%% comment after the end
+---- EXPECTED CONSOLE ----
+ok
+---- END ----
+
+#### TEST 0.4 — Missing SCRIPT AREA [ERROR]
+---- CODE ----
+START SCRIPT
+  PRINT: "hi"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 1: Expected 'SCRIPT AREA'.
+---- END ----
+
+#### TEST 0.5 — Missing START SCRIPT [ERROR]
+---- CODE ----
+SCRIPT AREA
+  PRINT: "hi"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 2: Expected 'START SCRIPT'.
+---- END ----
+
+#### TEST 0.6 — Missing END SCRIPT [ERROR]
+%% The error is reported where the file ends: Line 3 if there is nothing after
+%% the PRINT line, Line 4 if the editor has an empty line after it.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "hi"
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected 'END SCRIPT'.
+---- END ----
+
+#### TEST 0.7 — START SCRIPT before SCRIPT AREA [ERROR]
+---- CODE ----
+START SCRIPT
+SCRIPT AREA
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 1: Expected 'SCRIPT AREA'.
+---- END ----
+
+#### TEST 0.8 — Code after END SCRIPT [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+END SCRIPT
+PRINT: "outside"
+---- EXPECTED CONSOLE ----
+Parse error: Line 4: Unexpected code after 'END SCRIPT'.
+---- END ----
+
+#### TEST 0.9 — Two statements on one line [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "a" PRINT: "b"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected end of line after PRINT statement.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 1 — ONE GOAL AT A TIME
+%% =============================================================================
+
+%% ---------------------------- A: DECLARE ------------------------------------
+
+#### TEST 1A.1 — DECLARE an INT with a value [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x=5
+  PRINT: x
+END SCRIPT
+---- EXPECTED CONSOLE ----
+5
+---- END ----
+
+#### TEST 1A.2 — DECLARE a FLOAT [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE FLOAT f=3.5
+  PRINT: f
+END SCRIPT
+---- EXPECTED CONSOLE ----
+3.5
+---- END ----
+
+#### TEST 1A.3 — DECLARE a CHAR [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE CHAR c='n'
+  PRINT: c
+END SCRIPT
+---- EXPECTED CONSOLE ----
+n
+---- END ----
+
+#### TEST 1A.4 — DECLARE a BOOL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL t="TRUE"
+  PRINT: t
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 1A.5 — Several names in one DECLARE, only one initialized [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x, y, z=5
+  PRINT: z
+END SCRIPT
+---- EXPECTED CONSOLE ----
+5
+---- END ----
+
+#### TEST 1A.6 — Several DECLARE lines of different types [VALID]
+%% PRINT adds no newline, so the two values end up side by side.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  DECLARE CHAR b='b'
+  PRINT: a
+  PRINT: b
+END SCRIPT
+---- EXPECTED CONSOLE ----
+1b
+---- END ----
+
+#### TEST 1A.7 — FLOAT initialized with a whole number [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE FLOAT f=5
+  PRINT: f
+END SCRIPT
+---- EXPECTED CONSOLE ----
+5
+---- END ----
+
+#### TEST 1A.8 — Identifier shapes: underscore start, digits inside [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT _count=1, a_1=2, Total2=3
+  PRINT: Total2
+END SCRIPT
+---- EXPECTED CONSOLE ----
+3
+---- END ----
+
+#### TEST 1A.9 — Names are case-sensitive: x and X are different [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x=1, X=2
+  PRINT: X
+END SCRIPT
+---- EXPECTED CONSOLE ----
+2
+---- END ----
+
+#### TEST 1A.10 — DECLARE without a data type [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE x = 5
+  PRINT: x
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a data type (INT, FLOAT, CHAR, or BOOL) after 'DECLARE'.
+---- END ----
+
+#### TEST 1A.11 — Name starting with a digit [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT 1x=5
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 1A.12 — Trailing comma [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x,
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 1A.13 — DECLARE after another statement [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 1
+  DECLARE INT x=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 4: DECLARE must come immediately after 'START SCRIPT', before any other statement.
+---- END ----
+
+#### TEST 1A.14 — Printing a variable that has no value yet [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  PRINT: x
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 4: variable 'x' has no value yet.
+---- END ----
+
+#### TEST 1A.15 — Printing a variable that was never declared [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: y
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: variable 'y' is not declared.
+---- END ----
+
+#### TEST 1A.16 — Same name declared twice [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x=1, x=2
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: variable 'x' is already declared.
+---- END ----
+
+#### TEST 1A.17 — INT initialized with a CHAR [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x='a'
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: cannot assign CHAR to INT variable 'x'.
+---- END ----
+
+#### TEST 1A.18 — INT initialized with a FLOAT [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x=3.5
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: cannot assign FLOAT to INT variable 'x'.
+---- END ----
+
+#### TEST 1A.19 — BOOL initialized with a string other than "TRUE"/"FALSE" [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL t="YES"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: BOOL variable 't' must be "TRUE" or "FALSE".
+---- END ----
+
+%% ---------------------------- B: ASSIGNMENT ---------------------------------
+
+#### TEST 1B.1 — Assign a value [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  x = 5
+  PRINT: x
+END SCRIPT
+---- EXPECTED CONSOLE ----
+5
+---- END ----
+
+#### TEST 1B.2 — Reassign: the last value wins [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  x = 5
+  x = 9
+  PRINT: x
+END SCRIPT
+---- EXPECTED CONSOLE ----
+9
+---- END ----
+
+#### TEST 1B.3 — Copy one variable into another [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  DECLARE INT y
+  x = 7
+  y = x
+  PRINT: y
+END SCRIPT
+---- EXPECTED CONSOLE ----
+7
+---- END ----
+
+#### TEST 1B.4 — Chained assignment of two [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  DECLARE INT y
+  x = y = 4
+  PRINT: x
+  PRINT: y
+END SCRIPT
+---- EXPECTED CONSOLE ----
+44
+---- END ----
+
+#### TEST 1B.5 — Chained assignment of three [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a
+  DECLARE INT b
+  DECLARE INT c
+  a = b = c = 1
+  PRINT: a
+  PRINT: b
+  PRINT: c
+END SCRIPT
+---- EXPECTED CONSOLE ----
+111
+---- END ----
+
+#### TEST 1B.6 — Assign a CHAR [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE CHAR c
+  c = 'z'
+  PRINT: c
+END SCRIPT
+---- EXPECTED CONSOLE ----
+z
+---- END ----
+
+#### TEST 1B.7 — Assign a BOOL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL b
+  b = "FALSE"
+  PRINT: b
+END SCRIPT
+---- EXPECTED CONSOLE ----
+FALSE
+---- END ----
+
+#### TEST 1B.8 — Assign a FLOAT, then a whole number to the same FLOAT [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE FLOAT f
+  f = 2.25
+  PRINT: f
+  f = 7
+  PRINT: f
+END SCRIPT
+---- EXPECTED CONSOLE ----
+2.257
+---- END ----
+
+#### TEST 1B.9 — Assign to an undeclared variable [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  z = 1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: variable 'z' is not declared.
+---- END ----
+
+#### TEST 1B.10 — Assign the wrong type [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  x = 'a'
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 4: cannot assign CHAR to INT variable 'x'.
+---- END ----
+
+#### TEST 1B.11 — BOOL value in lowercase [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL b
+  b = "true"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 4: BOOL variable 'b' must be "TRUE" or "FALSE".
+---- END ----
+
+#### TEST 1B.12 — Assign to a number [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  5 = x
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 4: Can only assign to a variable.
+---- END ----
+
+#### TEST 1B.13 — Nothing after = [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  x =
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 4: Expected an expression, but the line ended.
+---- END ----
+
+#### TEST 1B.14 — == used instead of = [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  x == 5
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 4: Expected a statement, but found 'x'.
+---- END ----
+
+#### TEST 1B.15 — Two assignments on one line [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  DECLARE INT y
+  x = 1 y = 2
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 5: Expected end of line after assignment.
+---- END ----
+
+%% ---------------------------- C: PRINT --------------------------------------
+
+#### TEST 1C.1 — Join two strings with & [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "Hello" & " World"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Hello World
+---- END ----
+
+#### TEST 1C.2 — $ starts a new line [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "one" & $ & "two"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+one
+two
+---- END ----
+
+#### TEST 1C.3 — Two $ in a row leave a blank line [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "a" & $ & $ & "b"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+a
+
+b
+---- END ----
+
+#### TEST 1C.4 — PRINT: $ on its own between PRINTs [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "a"
+  PRINT: $
+  PRINT: "b"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+a
+b
+---- END ----
+
+#### TEST 1C.5 — The three spec escapes [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: [#] & [[] & []]
+END SCRIPT
+---- EXPECTED CONSOLE ----
+#[]
+---- END ----
+
+#### TEST 1C.6 — Escaping & and $ prints them as plain symbols [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "5 " & [&] & " 6 " & [$]
+END SCRIPT
+---- EXPECTED CONSOLE ----
+5 & 6 $
+---- END ----
+
+#### TEST 1C.7 — & joins literals of every kind [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 1 & 'c' & 2.5 & "TRUE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+1c2.5TRUE
+---- END ----
+
+#### TEST 1C.8 — No spaces around : and & [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT:"x"&"y"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+xy
+---- END ----
+
+#### TEST 1C.9 — PRINT without the colon [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT "hi"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected ':' after 'PRINT'.
+---- END ----
+
+#### TEST 1C.10 — PRINT with nothing to print [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT:
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected an expression, but the line ended.
+---- END ----
+
+#### TEST 1C.11 — & with nothing after it [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "a" &
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected an expression, but the line ended.
+---- END ----
+
+#### TEST 1C.12 — String never closed [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "abc
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected an expression, but found '"abc'.
+---- END ----
+
+#### TEST 1C.13 — Escape with two characters inside [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: [ab]
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected an expression, but found '[a'.
+---- END ----
+
+#### TEST 1C.14 — + used to join strings instead of & [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "a" + "b"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: '+' needs numbers, but got a string and a string.
+---- END ----
+
+%% ---------------------------- D: ARITHMETIC ---------------------------------
+
+#### TEST 1D.1 — Addition [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 2 + 3
+END SCRIPT
+---- EXPECTED CONSOLE ----
+5
+---- END ----
+
+#### TEST 1D.2 — Subtraction [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 10 - 4
+END SCRIPT
+---- EXPECTED CONSOLE ----
+6
+---- END ----
+
+#### TEST 1D.3 — Multiplication [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 6 * 7
+END SCRIPT
+---- EXPECTED CONSOLE ----
+42
+---- END ----
+
+#### TEST 1D.4 — Division that comes out even [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 20 / 4
+END SCRIPT
+---- EXPECTED CONSOLE ----
+5
+---- END ----
+
+#### TEST 1D.5 — INT division drops the fraction [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 7 / 2
+END SCRIPT
+---- EXPECTED CONSOLE ----
+3
+---- END ----
+
+#### TEST 1D.6 — Modulo [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 17 % 5
+END SCRIPT
+---- EXPECTED CONSOLE ----
+2
+---- END ----
+
+#### TEST 1D.7 — Result below zero [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 3 - 10
+END SCRIPT
+---- EXPECTED CONSOLE ----
+-7
+---- END ----
+
+#### TEST 1D.8 — * before + [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 2 + 3 * 4
+END SCRIPT
+---- EXPECTED CONSOLE ----
+14
+---- END ----
+
+#### TEST 1D.9 — Parentheses first [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: (2 + 3) * 4
+END SCRIPT
+---- EXPECTED CONSOLE ----
+20
+---- END ----
+
+#### TEST 1D.10 — Same level goes left to right (-) [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 20 - 5 - 3
+END SCRIPT
+---- EXPECTED CONSOLE ----
+12
+---- END ----
+
+#### TEST 1D.11 — Same level goes left to right (/) [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 100 / 10 / 2
+END SCRIPT
+---- EXPECTED CONSOLE ----
+5
+---- END ----
+
+#### TEST 1D.12 — Unary minus [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: -5 + 2
+END SCRIPT
+---- EXPECTED CONSOLE ----
+-3
+---- END ----
+
+#### TEST 1D.13 — Unary plus [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: +5
+END SCRIPT
+---- EXPECTED CONSOLE ----
+5
+---- END ----
+
+#### TEST 1D.14 — FLOAT addition [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 1.5 + 2.25
+END SCRIPT
+---- EXPECTED CONSOLE ----
+3.75
+---- END ----
+
+#### TEST 1D.15 — FLOAT division keeps the fraction [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 7.0 / 2
+END SCRIPT
+---- EXPECTED CONSOLE ----
+3.5
+---- END ----
+
+#### TEST 1D.16 — Nested parentheses with modulo [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: ((2 + 3) * (4 - 1)) % 4
+END SCRIPT
+---- EXPECTED CONSOLE ----
+3
+---- END ----
+
+#### TEST 1D.17 — Division by zero [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 5 / 0
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: division by zero.
+---- END ----
+
+#### TEST 1D.18 — Modulo by zero [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 5 % 0
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: division by zero.
+---- END ----
+
+#### TEST 1D.19 — INT overflow past 2147483647 [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 2147483647 + 1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: INT overflow.
+---- END ----
+
+#### TEST 1D.20 — Operator with nothing after it [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 5 *
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected an expression, but the line ended.
+---- END ----
+
+#### TEST 1D.21 — Two operators in a row [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 5 * / 2
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected an expression, but found '/'.
+---- END ----
+
+#### TEST 1D.22 — Missing closing parenthesis [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: (1 + 2
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected ')' after expression.
+---- END ----
+
+%% ---------------------------- E: RELATIONAL ---------------------------------
+
+#### TEST 1E.1 — Greater than [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 5 > 3
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 1E.2 — Less than [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 5 < 3
+END SCRIPT
+---- EXPECTED CONSOLE ----
+FALSE
+---- END ----
+
+#### TEST 1E.3 — Greater or equal, on equal values [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 5 >= 5
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 1E.4 — Less or equal [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 4 <= 3
+END SCRIPT
+---- EXPECTED CONSOLE ----
+FALSE
+---- END ----
+
+#### TEST 1E.5 — Equal [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 7 == 7
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 1E.6 — Not equal is <> [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 7 <> 7
+END SCRIPT
+---- EXPECTED CONSOLE ----
+FALSE
+---- END ----
+
+#### TEST 1E.7 — FLOAT compared with INT [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 2.5 > 2
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 1E.8 — CHAR ordering [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 'a' < 'b'
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 1E.9 — CHAR equality [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 'x' == 'x'
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 1E.10 — != is not LEXOR [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 5 != 3
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected end of line after PRINT statement.
+---- END ----
+
+#### TEST 1E.11 — => written backwards [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 5 => 3
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected an expression, but found '>'.
+---- END ----
+
+#### TEST 1E.12 — CHAR compared with INT [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 'a' < 5
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: '<' cannot compare CHAR and INT.
+---- END ----
+
+#### TEST 1E.13 — Ordering strings with < [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "a" < "b"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: '<' cannot compare text values.
+---- END ----
+
+%% ---------------------------- F: LOGICAL ------------------------------------
+
+#### TEST 1F.1 — TRUE AND TRUE [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "TRUE" AND "TRUE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 1F.2 — TRUE AND FALSE [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "TRUE" AND "FALSE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+FALSE
+---- END ----
+
+#### TEST 1F.3 — FALSE OR TRUE [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "FALSE" OR "TRUE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 1F.4 — FALSE OR FALSE [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "FALSE" OR "FALSE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+FALSE
+---- END ----
+
+#### TEST 1F.5 — NOT [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: NOT "TRUE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+FALSE
+---- END ----
+
+#### TEST 1F.6 — NOT NOT [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: NOT NOT "TRUE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 1F.7 — AND before OR [VALID]
+%% Read as "TRUE" OR ("FALSE" AND "FALSE").
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "TRUE" OR "FALSE" AND "FALSE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 1F.8 — Parentheses change the order [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: ("TRUE" OR "FALSE") AND "FALSE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+FALSE
+---- END ----
+
+#### TEST 1F.9 — Lowercase "true" is not a BOOL [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "true" AND "TRUE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: 'AND' needs BOOL operands.
+---- END ----
+
+#### TEST 1F.10 — AND on numbers [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 1 AND 0
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: 'AND' needs BOOL operands.
+---- END ----
+
+#### TEST 1F.11 — NOT on a number [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: NOT 5
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: 'NOT' needs a BOOL operand.
+---- END ----
+
+#### TEST 1F.12 — AND with nothing after it [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "TRUE" AND
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected an expression, but the line ended.
+---- END ----
+
+#### TEST 1F.13 — && is not LEXOR [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "TRUE" && "FALSE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected an expression, but found '&'.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 2 — EVERY COMBINATION OF 2 GOALS
+%%  AB AC AD AE AF  BC BD BE BF  CD CE CF  DE DF  EF
+%% =============================================================================
+
+#### TEST 2.AB — DECLARE + ASSIGNMENT [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x=5, y=10
+  x = y
+  PRINT: x
+END SCRIPT
+---- EXPECTED CONSOLE ----
+10
+---- END ----
+
+#### TEST 2.AB-error — DECLARE + ASSIGNMENT: copying across types [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x=1
+  DECLARE CHAR c='a'
+  x = c
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 5: cannot assign CHAR to INT variable 'x'.
+---- END ----
+
+#### TEST 2.AC — DECLARE + PRINT [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT age=16
+  DECLARE CHAR grade='A'
+  PRINT: "Age: " & age & $ & "Grade: " & grade
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Age: 16
+Grade: A
+---- END ----
+
+#### TEST 2.AD-1 — DECLARE + ARITHMETIC: initializer is an expression [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT c = 2 * 5 + 1
+  PRINT: c
+END SCRIPT
+---- EXPECTED CONSOLE ----
+11
+---- END ----
+
+#### TEST 2.AD-2 — DECLARE + ARITHMETIC: computing with variables [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=10, b=3
+  PRINT: a * b + a % b
+END SCRIPT
+---- EXPECTED CONSOLE ----
+31
+---- END ----
+
+#### TEST 2.AE — DECLARE + RELATIONAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL big = 10 > 3
+  PRINT: big
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 2.AF — DECLARE + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL p="TRUE", q="FALSE"
+  PRINT: p AND NOT q
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 2.BC — ASSIGNMENT + PRINT [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  DECLARE INT y
+  x = y = 8
+  PRINT: "x=" & x & $ & "y=" & y
+END SCRIPT
+---- EXPECTED CONSOLE ----
+x=8
+y=8
+---- END ----
+
+#### TEST 2.BD — ASSIGNMENT + ARITHMETIC [VALID]
+%% -20 / 3 drops the fraction toward zero: -6.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  x = (4 + 6) * -2
+  x = x / 3
+  PRINT: x
+END SCRIPT
+---- EXPECTED CONSOLE ----
+-6
+---- END ----
+
+#### TEST 2.BE — ASSIGNMENT + RELATIONAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL b
+  b = 3 >= 3
+  PRINT: b
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 2.BF — ASSIGNMENT + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL b
+  b = "TRUE"
+  b = NOT b
+  PRINT: b
+END SCRIPT
+---- EXPECTED CONSOLE ----
+FALSE
+---- END ----
+
+#### TEST 2.CD — PRINT + ARITHMETIC [VALID]
+%% & is the loosest operator, so each sum is finished before it is joined.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "Sum: " & 2 + 3 & $ & "Product: " & 2 * 3
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Sum: 5
+Product: 6
+---- END ----
+
+#### TEST 2.CE — PRINT + RELATIONAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "5 > 3 is " & 5 > 3
+END SCRIPT
+---- EXPECTED CONSOLE ----
+5 > 3 is TRUE
+---- END ----
+
+#### TEST 2.CF — PRINT + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "Result: " & "TRUE" AND "FALSE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Result: FALSE
+---- END ----
+
+#### TEST 2.DE — ARITHMETIC + RELATIONAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 2 + 3 * 4 == 14
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 2.DF — ARITHMETIC + LOGICAL: a number is not a BOOL [ERROR]
+%% Without a comparison, arithmetic never produces a BOOL for AND to use.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: 1 + 1 AND "TRUE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: 'AND' needs BOOL operands.
+---- END ----
+
+#### TEST 2.EF — RELATIONAL + LOGICAL [VALID]
+%% Read as (NOT (5 < 3)) OR (1 == 2).
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: NOT 5 < 3 OR 1 == 2
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 3 — EVERY COMBINATION OF 3 GOALS
+%%  ABC ABD ABE ABF ACD ACE ACF ADE ADF AEF
+%%  BCD BCE BCF BDE BDF BEF CDE CDF CEF DEF
+%% =============================================================================
+
+#### TEST 3.ABC — DECLARE + ASSIGNMENT + PRINT (spec sample 1) [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x, y, z=5
+  DECLARE CHAR a_1='n'
+  DECLARE BOOL t="TRUE"
+  x=y=4
+  a_1='c'
+  PRINT: x & t & z & $ & a_1 & [#] & "last"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+4TRUE5
+c#last
+---- END ----
+
+#### TEST 3.ABD — DECLARE + ASSIGNMENT + ARITHMETIC [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=5, b=3, c
+  c = a * b - a / b
+  PRINT: c
+END SCRIPT
+---- EXPECTED CONSOLE ----
+14
+---- END ----
+
+#### TEST 3.ABE — DECLARE + ASSIGNMENT + RELATIONAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=5, b=8
+  DECLARE BOOL less
+  less = a < b
+  PRINT: less
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 3.ABF — DECLARE + ASSIGNMENT + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL p="TRUE", q="FALSE", r
+  r = p AND NOT q
+  PRINT: r
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 3.ACD — DECLARE + PRINT + ARITHMETIC [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT w=4, h=6
+  PRINT: "Area: " & w * h & $ & "Perimeter: " & 2 * (w + h)
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Area: 24
+Perimeter: 20
+---- END ----
+
+#### TEST 3.ACE — DECLARE + PRINT + RELATIONAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT score=85
+  PRINT: "Passed: " & score >= 75
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Passed: TRUE
+---- END ----
+
+#### TEST 3.ACF — DECLARE + PRINT + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL sunny="TRUE", weekend="FALSE"
+  PRINT: "Go out: " & sunny AND weekend
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Go out: FALSE
+---- END ----
+
+#### TEST 3.ADE — DECLARE + ARITHMETIC + RELATIONAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT n=10
+  DECLARE BOOL even = n % 2 == 0
+  PRINT: even
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 3.ADF — DECLARE + ARITHMETIC + LOGICAL: number used as a BOOL [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL p="TRUE"
+  DECLARE INT n=3
+  PRINT: p AND n * 2
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 5: 'AND' needs BOOL operands.
+---- END ----
+
+#### TEST 3.AEF — DECLARE + RELATIONAL + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT age=15
+  DECLARE BOOL teen = age >= 13 AND age <= 19
+  PRINT: teen
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 3.BCD — ASSIGNMENT + PRINT + ARITHMETIC [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  DECLARE INT y
+  x = y = 3 * 4
+  PRINT: x & " + " & y & " = " & x + y
+END SCRIPT
+---- EXPECTED CONSOLE ----
+12 + 12 = 24
+---- END ----
+
+#### TEST 3.BCE — ASSIGNMENT + PRINT + RELATIONAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL b
+  b = 10 <> 10
+  PRINT: "10 <> 10 is " & b
+END SCRIPT
+---- EXPECTED CONSOLE ----
+10 <> 10 is FALSE
+---- END ----
+
+#### TEST 3.BCF — ASSIGNMENT + PRINT + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL b
+  b = NOT "FALSE"
+  PRINT: [[] & b & []]
+END SCRIPT
+---- EXPECTED CONSOLE ----
+[TRUE]
+---- END ----
+
+#### TEST 3.BDE — ASSIGNMENT + ARITHMETIC + RELATIONAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  DECLARE BOOL b
+  x = 7 * 3
+  b = x > 20
+  PRINT: b
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 3.BDF — ASSIGNMENT + ARITHMETIC + LOGICAL: NOT on a number [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL b
+  b = NOT (2 * 3)
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 4: 'NOT' needs a BOOL operand.
+---- END ----
+
+#### TEST 3.BEF — ASSIGNMENT + RELATIONAL + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL b
+  b = 3 < 5 AND NOT 5 < 3
+  PRINT: b
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 3.CDE — PRINT + ARITHMETIC + RELATIONAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "7 / 2 = " & 7 / 2 & $ & "Is it 3? " & 7 / 2 == 3
+END SCRIPT
+---- EXPECTED CONSOLE ----
+7 / 2 = 3
+Is it 3? TRUE
+---- END ----
+
+#### TEST 3.CDF — PRINT + ARITHMETIC + LOGICAL: number used as a BOOL [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "x" & 1 + 2 AND "TRUE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 3: 'AND' needs BOOL operands.
+---- END ----
+
+#### TEST 3.CEF — PRINT + RELATIONAL + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "Both: " & 5 > 1 AND 2 > 1 & $ & "Either: " & 5 < 1 OR 2 > 1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Both: TRUE
+Either: TRUE
+---- END ----
+
+#### TEST 3.DEF — ARITHMETIC + RELATIONAL + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: (2 + 3) * 2 == 10 AND NOT 10 % 3 == 0
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 4 — EVERY COMBINATION OF 4 GOALS
+%%  ABCD ABCE ABCF ABDE ABDF ABEF ACDE ACDF
+%%  ACEF ADEF BCDE BCDF BCEF BDEF CDEF
+%% =============================================================================
+
+#### TEST 4.ABCD — DECLARE + ASSIGNMENT + PRINT + ARITHMETIC (spec sample 2) [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT xyz, abc=100
+  xyz = ((abc *5)/10 + 10) * -1
+  PRINT: [[] & xyz & []]
+END SCRIPT
+---- EXPECTED CONSOLE ----
+[-60]
+---- END ----
+
+#### TEST 4.ABCE — DECLARE + ASSIGNMENT + PRINT + RELATIONAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=3, b=7
+  DECLARE BOOL bigger
+  bigger = a > b
+  PRINT: "a > b? " & bigger
+END SCRIPT
+---- EXPECTED CONSOLE ----
+a > b? FALSE
+---- END ----
+
+#### TEST 4.ABCF — DECLARE + ASSIGNMENT + PRINT + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL raining="TRUE", umbrella="FALSE", wet
+  wet = raining AND NOT umbrella
+  PRINT: "Wet: " & wet
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Wet: TRUE
+---- END ----
+
+#### TEST 4.ABDE — DECLARE + ASSIGNMENT + ARITHMETIC + RELATIONAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT price=250, qty=4, total
+  DECLARE BOOL discount
+  total = price * qty
+  discount = total >= 1000
+  PRINT: discount
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 4.ABDF — DECLARE + ASSIGNMENT + ARITHMETIC + LOGICAL: number used as a BOOL [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT n=4
+  DECLARE BOOL b="TRUE"
+  b = b AND n - 4
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Runtime error: Line 5: 'AND' needs BOOL operands.
+---- END ----
+
+#### TEST 4.ABEF — DECLARE + ASSIGNMENT + RELATIONAL + LOGICAL (spec sample 3) [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=100, b=200, c=300
+  DECLARE BOOL d="FALSE"
+  d = (a < b AND c <>200)
+  PRINT: d
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 4.ACDE — DECLARE + PRINT + ARITHMETIC + RELATIONAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=9, b=4
+  PRINT: a & " / " & b & " = " & a / b & " remainder " & a % b & $ & "exact? " & a % b == 0
+END SCRIPT
+---- EXPECTED CONSOLE ----
+9 / 4 = 2 remainder 1
+exact? FALSE
+---- END ----
+
+#### TEST 4.ACDF — DECLARE + PRINT + ARITHMETIC + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT n=5
+  DECLARE BOOL ok = NOT "FALSE"
+  PRINT: n * 2 & " " & ok
+END SCRIPT
+---- EXPECTED CONSOLE ----
+10 TRUE
+---- END ----
+
+#### TEST 4.ACEF — DECLARE + PRINT + RELATIONAL + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE CHAR c='m'
+  PRINT: "Is lowercase: " & c >= 'a' AND c <= 'z'
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Is lowercase: TRUE
+---- END ----
+
+#### TEST 4.ADEF — DECLARE + ARITHMETIC + RELATIONAL + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT y=2024
+  DECLARE BOOL leap = (y % 4 == 0 AND y % 100 <> 0) OR y % 400 == 0
+  PRINT: leap
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 4.BCDE — ASSIGNMENT + PRINT + ARITHMETIC + RELATIONAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  DECLARE BOOL big
+  x = 6 * 7
+  big = x > 40
+  PRINT: x & " big? " & big
+END SCRIPT
+---- EXPECTED CONSOLE ----
+42 big? TRUE
+---- END ----
+
+#### TEST 4.BCDF — ASSIGNMENT + PRINT + ARITHMETIC + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  DECLARE BOOL b
+  x = 10 - 3
+  b = NOT "TRUE"
+  PRINT: x & $ & b
+END SCRIPT
+---- EXPECTED CONSOLE ----
+7
+FALSE
+---- END ----
+
+#### TEST 4.BCEF — ASSIGNMENT + PRINT + RELATIONAL + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL b
+  b = 1 < 2 AND 'a' <> 'b'
+  PRINT: "Result: " & b
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Result: TRUE
+---- END ----
+
+#### TEST 4.BDEF — ASSIGNMENT + ARITHMETIC + RELATIONAL + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  DECLARE BOOL b
+  x = 15 % 4
+  b = x == 3 OR x > 10
+  PRINT: b
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 4.CDEF — PRINT + ARITHMETIC + RELATIONAL + LOGICAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "In range: " & 5 + 5 >= 10 AND 5 * 5 <= 25
+END SCRIPT
+---- EXPECTED CONSOLE ----
+In range: TRUE
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 5 — EVERY COMBINATION OF 5 GOALS
+%%  ABCDE ABCDF ABCEF ABDEF ACDEF BCDEF
+%% =============================================================================
+
+#### TEST 5.ABCDE — all but LOGICAL: temperature check [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT celsius=30, fahrenheit
+  DECLARE BOOL hot
+  fahrenheit = celsius * 9 / 5 + 32
+  hot = fahrenheit > 85
+  PRINT: celsius & "C = " & fahrenheit & "F" & $ & "Hot: " & hot
+END SCRIPT
+---- EXPECTED CONSOLE ----
+30C = 86F
+Hot: TRUE
+---- END ----
+
+#### TEST 5.ABCDF — all but RELATIONAL [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=3, b=4, sum
+  DECLARE BOOL flag="FALSE"
+  sum = a * a + b * b
+  flag = NOT flag
+  PRINT: "sum=" & sum & ", flag=" & flag
+END SCRIPT
+---- EXPECTED CONSOLE ----
+sum=25, flag=TRUE
+---- END ----
+
+#### TEST 5.ABCEF — all but ARITHMETIC: vowel check [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE CHAR c='q'
+  DECLARE BOOL vowel
+  vowel = c == 'a' OR c == 'e' OR c == 'i' OR c == 'o' OR c == 'u'
+  PRINT: c & " is a vowel: " & vowel
+END SCRIPT
+---- EXPECTED CONSOLE ----
+q is a vowel: FALSE
+---- END ----
+
+#### TEST 5.ABDEF — all but PRINT: FizzBuzz check [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT n=15
+  DECLARE BOOL fizzbuzz
+  fizzbuzz = n % 3 == 0 AND n % 5 == 0
+  PRINT: fizzbuzz
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE
+---- END ----
+
+#### TEST 5.ACDEF — all but ASSIGNMENT [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=100, b=200, c=300
+  DECLARE BOOL d="FALSE"
+  PRINT: "a+b==c: " & a + b == c AND NOT d
+END SCRIPT
+---- EXPECTED CONSOLE ----
+a+b==c: TRUE
+---- END ----
+
+#### TEST 5.BCDEF — all but DECLARE initializers [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  DECLARE BOOL ok
+  x = (8 + 2) * 3
+  ok = x > 20 AND NOT x == 25
+  PRINT: [#] & x & " ok=" & ok
+END SCRIPT
+---- EXPECTED CONSOLE ----
+#30 ok=TRUE
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 6 — ALL SIX GOALS
+%% =============================================================================
+
+#### TEST 6.1 — Everything together [VALID]
+---- CODE ----
+%% all goals at once
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x, y, z=5
+  DECLARE CHAR a_1='n'
+  DECLARE BOOL t="TRUE", d
+  x=y=4
+  a_1='c'
+  d = (x < z AND z <> 4) OR NOT t
+  PRINT: x & t & z & $ & a_1 & [#] & "last" & $ & "d=" & d & ", sum=" & (x + y) * z % 7
+END SCRIPT
+---- EXPECTED CONSOLE ----
+4TRUE5
+c#last
+d=TRUE, sum=5
+---- END ----
+
+#### TEST 6.2 — Everything together, stopped by a runtime error [ERROR]
+%% The first PRINT runs, then the division by zero on line 7 stops the program.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT total=10, count=0
+  DECLARE BOOL ok
+  PRINT: "Total: " & total & $
+  ok = total > 5 AND NOT count == 0
+  PRINT: "Average: " & total / count
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Total: 10
+Runtime error: Line 7: division by zero.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 7 — RESERVED WORDS
+%%  The reserved words are:
+%%    SCRIPT AREA START END DECLARE INT FLOAT CHAR BOOL
+%%    IF ELSE FOR REPEAT WHEN PRINT SCAN AND OR NOT
+%%  They are ALL CAPS. Names are case-sensitive, so `print` or `Print` is NOT
+%%  the reserved word: it is an ordinary name.
+%% =============================================================================
+
+%% ------------------ 7.1 Reserved words cannot be variable names --------------
+
+#### TEST 7.1.1 — SCRIPT as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT SCRIPT=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.2 — AREA as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT AREA=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.3 — START as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT START=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.4 — END as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT END=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.5 — DECLARE as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT DECLARE=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.6 — INT as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT INT=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.7 — FLOAT as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT FLOAT=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.8 — CHAR as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT CHAR=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.9 — BOOL as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT BOOL=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.10 — IF as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT IF=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.11 — ELSE as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT ELSE=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.12 — FOR as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT FOR=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.13 — REPEAT as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT REPEAT=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.14 — WHEN as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT WHEN=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.15 — PRINT as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT PRINT=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.16 — SCAN as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT SCAN=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.17 — AND as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT AND=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.18 — OR as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT OR=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.19 — NOT as a name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT NOT=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.1.20 — Assigning to a reserved word without declaring it [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  AND = 5
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected an expression, but found 'AND'.
+---- END ----
+
+%% ------------- 7.2 Reserved words NOT capitalized, used as keywords ----------
+%% Lowercase or mixed case is not the keyword, so the line is wrong.
+
+#### TEST 7.2.1 — script area in lowercase [ERROR]
+---- CODE ----
+script area
+START SCRIPT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 1: Expected 'SCRIPT AREA'.
+---- END ----
+
+#### TEST 7.2.2 — Script Area in mixed case [ERROR]
+---- CODE ----
+Script Area
+START SCRIPT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 1: Expected 'SCRIPT AREA'.
+---- END ----
+
+#### TEST 7.2.3 — Only half capitalized: SCRIPT area [ERROR]
+---- CODE ----
+SCRIPT area
+START SCRIPT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 1: Expected 'SCRIPT AREA'.
+---- END ----
+
+#### TEST 7.2.4 — start script in lowercase [ERROR]
+---- CODE ----
+SCRIPT AREA
+start script
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 2: Expected 'START SCRIPT'.
+---- END ----
+
+#### TEST 7.2.5 — end script in lowercase [ERROR]
+%% `end` is an ordinary name here, so the line is read as a statement.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "hi"
+end script
+---- EXPECTED CONSOLE ----
+Parse error: Line 4: Expected a statement, but found 'end'.
+---- END ----
+
+#### TEST 7.2.6 — declare in lowercase [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  declare INT x=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a statement, but found 'declare'.
+---- END ----
+
+#### TEST 7.2.7 — int in lowercase [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE int x=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a data type (INT, FLOAT, CHAR, or BOOL) after 'DECLARE'.
+---- END ----
+
+#### TEST 7.2.8 — Float in mixed case [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE Float f=1.5
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a data type (INT, FLOAT, CHAR, or BOOL) after 'DECLARE'.
+---- END ----
+
+#### TEST 7.2.9 — char in lowercase [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE char c='a'
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a data type (INT, FLOAT, CHAR, or BOOL) after 'DECLARE'.
+---- END ----
+
+#### TEST 7.2.10 — bool in lowercase [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE bool b="TRUE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a data type (INT, FLOAT, CHAR, or BOOL) after 'DECLARE'.
+---- END ----
+
+#### TEST 7.2.11 — print in lowercase [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  print: "hi"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a statement, but found 'print'.
+---- END ----
+
+#### TEST 7.2.12 — Print in mixed case [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  Print: "hi"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a statement, but found 'Print'.
+---- END ----
+
+#### TEST 7.2.13 — and in lowercase [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "TRUE" and "FALSE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected end of line after PRINT statement.
+---- END ----
+
+#### TEST 7.2.14 — or in lowercase [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "TRUE" or "FALSE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected end of line after PRINT statement.
+---- END ----
+
+#### TEST 7.2.15 — not in lowercase [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: not "TRUE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected end of line after PRINT statement.
+---- END ----
+
+#### TEST 7.2.16 — And in mixed case [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "TRUE" And "FALSE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected end of line after PRINT statement.
+---- END ----
+
+#### TEST 7.2.17 — Reserved word glued to the next word [ERROR]
+%% DECLAREINT is one name, not DECLARE + INT.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLAREINT x=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 3: Expected a statement, but found 'DECLAREINT'.
+---- END ----
+
+%% ------------- 7.3 Names that are NOT reserved words (all legal) ------------
+
+#### TEST 7.3.1 — Every reserved word in lowercase works as a variable name [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT script=1, area=1, start=1, end=1, declare=1, int=1, float=1
+  DECLARE INT char=1, bool=1, if=1, else=1, for=1, repeat=1, when=1
+  DECLARE INT print=1, scan=1, and=1, or=1, not=1
+  PRINT: script + area + start + end + declare + int + float + char + bool + if + else + for + repeat + when + print + scan + and + or + not
+END SCRIPT
+---- EXPECTED CONSOLE ----
+19
+---- END ----
+
+#### TEST 7.3.2 — Mixed-case versions are different names too [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT Print=1, pRINT=2, Declare=3
+  PRINT: Print + pRINT + Declare
+END SCRIPT
+---- EXPECTED CONSOLE ----
+6
+---- END ----
+
+#### TEST 7.3.3 — PRINT the keyword next to print the variable [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT print=5
+  PRINT: print
+END SCRIPT
+---- EXPECTED CONSOLE ----
+5
+---- END ----
+
+#### TEST 7.3.4 — Names that START with a reserved word [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT INTEGER=1, PRINTER=2, ORDER=3, NOTE=4, ANDROID=5, ENDING=6
+  PRINT: INTEGER + PRINTER + ORDER + NOTE + ANDROID + ENDING
+END SCRIPT
+---- EXPECTED CONSOLE ----
+21
+---- END ----
+
+#### TEST 7.3.5 — Names that CONTAIN a reserved word [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT myPRINT=1, x_AND_y=2
+  PRINT: myPRINT + x_AND_y
+END SCRIPT
+---- EXPECTED CONSOLE ----
+3
+---- END ----
+
+#### TEST 7.3.6 — Reserved words inside a string are just text [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  PRINT: "DECLARE INT PRINT AND OR NOT END SCRIPT"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+DECLARE INT PRINT AND OR NOT END SCRIPT
+---- END ----
+
+#### TEST 7.3.7 — Reserved words inside a comment are ignored [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  %% PRINT: "hidden"   END SCRIPT
+  PRINT: "shown"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+shown
+---- END ----
+
+#### TEST 7.3.8 — TRUE and FALSE are not on the reserved list [QUESTION]
+%% Today TRUE can be a variable name. If the spec counts TRUE / FALSE as
+%% reserved, this should become "Parse error: Line 3: Expected a variable name."
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL TRUE="FALSE"
+  PRINT: TRUE
+END SCRIPT
+---- EXPECTED CONSOLE ----
+FALSE
+---- END ----
+
+%% ------------- 7.4 Reserved words for later increments ----------------------
+%% These are reserved now but have no meaning until increment 2+.
+
+#### TEST 7.4.1 — SCAN is not available yet [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x
+  SCAN: x
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 4: Expected an expression, but found 'SCAN'.
+---- END ----
+
+#### TEST 7.4.2 — IF is not available yet [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x=1
+  IF (x > 0)
+  START IF
+    PRINT: "positive"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+Parse error: Line 4: Expected an expression, but found 'IF'.
+---- END ----
