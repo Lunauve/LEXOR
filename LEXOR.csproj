@@ -58,6 +58,9 @@
     <Compile Include="TokenType.cs" />
     <Compile Include="Token.cs" />
     <Compile Include="Lexer.cs" />
+    <Compile Include="Expressions.cs" />
+    <Compile Include="Statements.cs" />
+    <Compile Include="Parser.cs" />
     <Compile Include="IsExternalInit.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Form1.resx">

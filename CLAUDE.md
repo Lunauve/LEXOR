@@ -38,24 +38,65 @@ below.
 
 ## Current progress
 
-**Phase: lexer scaffolding.** The tokenizer's data model exists; the tokenizer
-loop and everything after it do not yet.
+**Phase: increment 1 — parser helpers written, grammar rules next.**
+
+**Increment 1 scope:** program structure (`SCRIPT AREA` / `START SCRIPT` /
+`END SCRIPT`), `DECLARE`, chained assignment, `PRINT` (with `&`, `$`, escapes),
+and the full expression grammar (arithmetic, relational, logical, unary,
+grouping). **Excluded until later increments:** `SCAN` and all control flow
+(IF / ELSE IF / ELSE, FOR, REPEAT WHEN). Don't add AST nodes, parser rules, or
+evaluator code for these until the user says so.
 
 Done:
 - `TokenType.cs` — the full token enum: literals, identifier, all reserved-word
-  keywords, operators, punctuation, `Unknown`, `EndOfFile`.
+  keywords, operators, punctuation, `Escape`, `Unknown`, `EndOfLine`, `EndOfFile`.
 - `Token.cs` — immutable `record Token(TokenType Type, string Lexeme, object?
   Literal, int Line)` with a compact debug `ToString()`.
 - `IsExternalInit.cs` — the `init`/`record` shim (see above).
+- `Lexer.cs` — complete hand-written single-pass scanner → `List<Token>`.
+  Handles `%%` comments, `<>`/`<=`/`>=`/`==`, escapes `[x]` (the lexeme is the
+  unwrapped char), CHAR/STRING literals (accepts typographic quotes ‘ ’ “ ” too,
+  since code gets pasted from the spec PDF), INT/FLOAT. It emits `EndOfLine` per
+  statement line (blank and comment-only lines collapse) and always ends the
+  last line with `EndOfLine` before `EndOfFile`. Unrecognized chars become
+  `Unknown` tokens instead of throwing.
+- `Expressions.cs` — AST expression records (`abstract record Expression`):
+  `LiteralExpression`, `VariableExpression`, `AssignmentExpression` (assignment is
+  an expression so `x=y=4` nests from right to left), `UnaryExpression`,
+  `BinaryExpression` (arithmetic + comparison), `LogicalExpression` (AND/OR),
+  `ConcatenationExpression` (`&`), `GroupingExpression`. The parser turns `$` and
+  escapes into `LiteralExpression` text values. Operator nodes keep the whole
+  `Token` so errors can report the line.
+- `Statements.cs` — `abstract record Statement`: `DeclarationStatement`
+  (+ `VariableDeclaration(Name, Initializer?)`), `ExpressionStatement`,
+  `PrintStatement`; root `ScriptProgram(Declarations, Statements)`. It's named
+  `ScriptProgram` because `Program` is taken by the WinForms entry class.
+- `Parser.cs` — **helper layer only, no grammar rules yet.** It has a
+  forward-only cursor (`Peek`, `Previous`, `IsAtEnd`, `Advance`), decision
+  helpers (`Check`, `Match(params)`, `Consume`), and LEXOR helpers
+  (`ConsumeEndOfLine`, and `ConsumeKeywordPair` to join two-word keywords). It
+  also has `ParseException(Token, message)`, formatted as `"Line N: …"`.
 - `Form1.cs` / `Program.cs` — WinForms shell. `component_button_RUN_Click`
-  currently just echoes the editor text (`component_code_editor.Text`) into
-  `component_console.Text` — a placeholder, not real execution.
+  currently runs the lexer and dumps the token stream into `component_console`
+  for debugging. It's a placeholder, not real execution.
 
-Not started yet (the actual pipeline):
-1. **Lexer** — scan source → `List<Token>`.
-2. **Parser** — tokens → AST (per grammar below).
-3. **Evaluator/interpreter** — walk the AST, run the program, produce output.
-4. Wire the pipeline into `component_button_RUN_Click` so RUN interprets the
+Next (the rest of the pipeline):
+1. **Parser grammar rules**: `Parse()` → `ScriptProgram`, then
+   `ParseDeclaration`, then the expression precedence chain (grammar below).
+   Decisions already settled:
+   - **Stop at the first error.** No resynchronizing.
+   - **Declarations-first comes from structure:** a `while (Check(Declare))`
+     loop, then the statements loop. A `DECLARE` that reaches `ParseStatement`
+     is an error.
+   - **Assignment is parsed as an expression.** There is no two-token
+     lookahead: parse the left side, and on `Match(Assign)` require it to be a
+     `VariableExpression`, then recurse so `x=y=4` nests right to left.
+   - **EOF loop trap:** `Check` is false at `EndOfFile`, so block loops must be
+     `while (!Check(End) && !IsAtEnd())`, or a missing `END` loops forever.
+2. **Evaluator/interpreter** — walk the AST with C# 9 `switch` pattern matching
+   on the record types (no visitor interface, by choice), run the program, and
+   produce output.
+3. Wire the pipeline into `component_button_RUN_Click` so RUN interprets the
    editor's code and writes results to the console pane.
 
 ### Design notes already baked in
@@ -131,6 +172,9 @@ looks like PDF formatting rather than literal output — confirm against a refer
 implementation before treating it as required.
 
 ## Conventions
+- **Names are full words, never abbreviations** — `AssignmentExpression`, not
+  `AssignExpr`; `Statement`, not `Stmt`. This applies to types, methods, and
+  variables, so the code describes itself. (User requirement.)
 - Keep interpreter code idiomatic C# and consistent with the existing
   file/comment style (the current files are heavily commented explaining *why*).
 - Scope `#nullable enable` per-file (as `Token.cs` does) so the older WinForms
