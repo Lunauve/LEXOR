@@ -35,6 +35,7 @@
             this.component_error_log = new System.Windows.Forms.ListView();
             this.component_scan_text = new System.Windows.Forms.TextBox();
             this.component_button_RUN = new System.Windows.Forms.Button();
+            this.component_box_tree = new System.Windows.Forms.RichTextBox();
             this.SuspendLayout();
             // 
             // component_code_editor
@@ -84,12 +85,24 @@
             this.component_button_RUN.Text = "RUN";
             this.component_button_RUN.UseVisualStyleBackColor = true;
             this.component_button_RUN.Click += new System.EventHandler(this.component_button_RUN_Click);
-            //
+            // 
+            // component_box_tree
+            // 
+            this.component_box_tree.BackColor = System.Drawing.SystemColors.WindowText;
+            this.component_box_tree.ForeColor = System.Drawing.Color.White;
+            this.component_box_tree.Location = new System.Drawing.Point(17, 994);
+            this.component_box_tree.Name = "component_box_tree";
+            this.component_box_tree.ReadOnly = true;
+            this.component_box_tree.Size = new System.Drawing.Size(880, 319);
+            this.component_box_tree.TabIndex = 5;
+            this.component_box_tree.Text = "";
+            // 
             // Form1
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(914, 1001);
+            this.ClientSize = new System.Drawing.Size(914, 1319);
+            this.Controls.Add(this.component_box_tree);
             this.Controls.Add(this.component_button_RUN);
             this.Controls.Add(this.component_scan_text);
             this.Controls.Add(this.component_error_log);
@@ -110,6 +123,7 @@
         private System.Windows.Forms.ListView component_error_log;
         private System.Windows.Forms.TextBox component_scan_text;
         private System.Windows.Forms.Button component_button_RUN;
+        private System.Windows.Forms.RichTextBox component_box_tree;
     }
 }
 

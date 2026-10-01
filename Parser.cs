@@ -45,6 +45,332 @@ namespace LEXOR
             _tokens = tokens;
         }
 
+        // ======================== Program structure ========================
+
+        // Entry point. The whole program, top to bottom:
+        //   SCRIPT AREA
+        //   START SCRIPT
+        //     DECLARE ...      (zero or more, all of them first)
+        //     <statement> ...  (zero or more)
+        //   END SCRIPT
+        // Throws ParseException at the first syntax error.
+        public ScriptProgram Parse()
+        {
+            ConsumeKeywordPair(TokenType.Script, TokenType.Area, "SCRIPT AREA");
+            ConsumeEndOfLine("'SCRIPT AREA'");
+            ConsumeKeywordPair(TokenType.Start, TokenType.Script, "START SCRIPT");
+            ConsumeEndOfLine("'START SCRIPT'");
+
+            // Declarations-first falls out of the structure: this loop eats every
+            // leading DECLARE, and once it stops, ParseStatement refuses any
+            // DECLARE that shows up later.
+            var declarations = new List<DeclarationStatement>();
+            while (Check(TokenType.Declare))
+            {
+                declarations.Add(ParseDeclaration());
+            }
+
+            // `&& !IsAtEnd()` is the EOF loop trap guard: Check is false at
+            // EndOfFile, so without it a missing END SCRIPT would loop forever.
+            var statements = new List<Statement>();
+            while (!Check(TokenType.End) && !IsAtEnd())
+            {
+                statements.Add(ParseStatement());
+            }
+
+            ConsumeKeywordPair(TokenType.End, TokenType.Script, "END SCRIPT");
+            ConsumeEndOfLine("'END SCRIPT'");
+
+            // Nothing may follow END SCRIPT (comments and blank lines are already
+            // gone, so any token left here is real code outside the script).
+            if (!IsAtEnd())
+            {
+                throw Error(Peek(), "Unexpected code after 'END SCRIPT'.");
+            }
+
+            return new ScriptProgram(declarations, statements);
+        }
+
+        // DECLARE <type> <name>[=<expression>], <name>[=<expression>], ...
+        //   e.g. DECLARE INT x, y, z=5
+        private DeclarationStatement ParseDeclaration()
+        {
+            Consume(TokenType.Declare, "Expected 'DECLARE'.");
+
+            if (!Match(TokenType.Int, TokenType.Float, TokenType.Char, TokenType.Bool))
+            {
+                throw Error(Peek(), "Expected a data type (INT, FLOAT, CHAR, or BOOL) after 'DECLARE'.");
+            }
+            Token dataType = Previous();
+
+            var variables = new List<VariableDeclaration>();
+            do
+            {
+                Token name = Consume(TokenType.Identifier, "Expected a variable name.");
+                Expression? initializer = Match(TokenType.Assign) ? ParseExpression() : null;
+                variables.Add(new VariableDeclaration(name, initializer));
+            }
+            while (Match(TokenType.Comma));
+
+            ConsumeEndOfLine("declaration");
+            return new DeclarationStatement(dataType, variables);
+        }
+
+        // ======================== Statements ========================
+
+        // One executable line. Increment 1 has only two kinds: PRINT and
+        // assignment. (SCAN and control flow join in later increments.)
+        private Statement ParseStatement()
+        {
+            if (Check(TokenType.Declare))
+            {
+                throw Error(Peek(), "DECLARE must come immediately after 'START SCRIPT', before any other statement.");
+            }
+
+            if (Match(TokenType.Print))
+            {
+                return ParsePrintStatement();
+            }
+
+            return ParseExpressionStatement();
+        }
+
+        // PRINT: <expression>   (the PRINT token is already consumed)
+        private Statement ParsePrintStatement()
+        {
+            Consume(TokenType.Colon, "Expected ':' after 'PRINT'.");
+            Expression value = ParseExpression();
+            ConsumeEndOfLine("PRINT statement");
+            return new PrintStatement(value);
+        }
+
+        // An assignment line, e.g. `x=y=4`. Parsed as a full expression, but only
+        // an assignment is a valid statement on its own — a bare `x + 1` line
+        // would compute a value and throw it away, so it's rejected here.
+        private Statement ParseExpressionStatement()
+        {
+            Token start = Peek();
+            Expression expression = ParseExpression();
+
+            if (expression is not AssignmentExpression)
+            {
+                throw Error(start, $"Expected a statement, but found '{start.Lexeme}'.");
+            }
+
+            ConsumeEndOfLine("assignment");
+            return new ExpressionStatement(expression);
+        }
+
+        // ======================== Expressions ========================
+        //
+        // One method per precedence level, loosest first. Each level parses its
+        // operands by calling the NEXT (tighter) level, so tighter operators end
+        // up deeper in the tree and get evaluated first:
+        //
+        //   ParseAssignment      =               (right-associative)
+        //   ParseConcatenation   &
+        //   ParseOr              OR
+        //   ParseAnd             AND
+        //   ParseNot             NOT             (prefix)
+        //   ParseComparison      > < >= <= == <>
+        //   ParseAdditive        + -
+        //   ParseMultiplicative  * / %
+        //   ParseUnary           + -             (prefix)
+        //   ParsePrimary         literals, variables, ( ), $, [escape]
+        //
+        // The binary levels loop (`while (Match(...))`) so that operators of
+        // equal precedence group left to right: a - b - c is (a - b) - c.
+
+        private Expression ParseExpression() => ParseAssignment();
+
+        // Assignment is an expression so chained assignment nests naturally.
+        // There is no lookahead: parse the left side as an ordinary expression,
+        // and only when an `=` follows check that the left side was a plain
+        // variable. Recursing (instead of looping) makes it right-associative:
+        //   x = y = 4   ->   x = (y = 4)
+        private Expression ParseAssignment()
+        {
+            Expression target = ParseConcatenation();
+
+            if (Match(TokenType.Assign))
+            {
+                Token equals = Previous();
+                Expression value = ParseAssignment();
+
+                if (target is VariableExpression variable)
+                {
+                    return new AssignmentExpression(variable.Name, value);
+                }
+                throw Error(equals, "Can only assign to a variable.");
+            }
+
+            return target;
+        }
+
+        // `&` is the loosest real operator, so `"sum: " & a + b` concatenates
+        // the finished sum rather than gluing "sum: " to a first.
+        private Expression ParseConcatenation()
+        {
+            Expression expression = ParseOr();
+
+            while (Match(TokenType.Ampersand))
+            {
+                Token operatorToken = Previous();
+                Expression right = ParseOr();
+                expression = new ConcatenationExpression(expression, operatorToken, right);
+            }
+
+            return expression;
+        }
+
+        private Expression ParseOr()
+        {
+            Expression expression = ParseAnd();
+
+            while (Match(TokenType.Or))
+            {
+                Token operatorToken = Previous();
+                Expression right = ParseAnd();
+                expression = new LogicalExpression(expression, operatorToken, right);
+            }
+
+            return expression;
+        }
+
+        private Expression ParseAnd()
+        {
+            Expression expression = ParseNot();
+
+            while (Match(TokenType.And))
+            {
+                Token operatorToken = Previous();
+                Expression right = ParseNot();
+                expression = new LogicalExpression(expression, operatorToken, right);
+            }
+
+            return expression;
+        }
+
+        // NOT sits above comparison, so `NOT a < b` means `NOT (a < b)`.
+        // Recursing allows `NOT NOT x`.
+        private Expression ParseNot()
+        {
+            if (Match(TokenType.Not))
+            {
+                Token operatorToken = Previous();
+                Expression operand = ParseNot();
+                return new UnaryExpression(operatorToken, operand);
+            }
+
+            return ParseComparison();
+        }
+
+        // All six relational operators share one level.
+        private Expression ParseComparison()
+        {
+            Expression expression = ParseAdditive();
+
+            while (Match(TokenType.Greater, TokenType.Less,
+                         TokenType.GreaterEqual, TokenType.LessEqual,
+                         TokenType.Equal, TokenType.NotEqual))
+            {
+                Token operatorToken = Previous();
+                Expression right = ParseAdditive();
+                expression = new BinaryExpression(expression, operatorToken, right);
+            }
+
+            return expression;
+        }
+
+        private Expression ParseAdditive()
+        {
+            Expression expression = ParseMultiplicative();
+
+            while (Match(TokenType.Plus, TokenType.Minus))
+            {
+                Token operatorToken = Previous();
+                Expression right = ParseMultiplicative();
+                expression = new BinaryExpression(expression, operatorToken, right);
+            }
+
+            return expression;
+        }
+
+        private Expression ParseMultiplicative()
+        {
+            Expression expression = ParseUnary();
+
+            while (Match(TokenType.Star, TokenType.Slash, TokenType.Percent))
+            {
+                Token operatorToken = Previous();
+                Expression right = ParseUnary();
+                expression = new BinaryExpression(expression, operatorToken, right);
+            }
+
+            return expression;
+        }
+
+        // Prefix + / -, e.g. the `-1` in `* -1`. Recursing allows `- -x`.
+        private Expression ParseUnary()
+        {
+            if (Match(TokenType.Plus, TokenType.Minus))
+            {
+                Token operatorToken = Previous();
+                Expression operand = ParseUnary();
+                return new UnaryExpression(operatorToken, operand);
+            }
+
+            return ParsePrimary();
+        }
+
+        // The atoms of an expression.
+        private Expression ParsePrimary()
+        {
+            if (Match(TokenType.IntLiteral, TokenType.FloatLiteral,
+                      TokenType.CharLiteral, TokenType.StringLiteral))
+            {
+                return new LiteralExpression(Previous().Literal);
+            }
+
+            if (Match(TokenType.Identifier))
+            {
+                return new VariableExpression(Previous());
+            }
+
+            // `$` and escape codes are fixed text at runtime, so they are lowered
+            // straight to string literals here. The lexer already unwrapped the
+            // escape's brackets, so its lexeme IS the character ([#] -> "#").
+            if (Match(TokenType.Dollar))
+            {
+                return new LiteralExpression("\n");
+            }
+
+            if (Match(TokenType.Escape))
+            {
+                return new LiteralExpression(Previous().Lexeme);
+            }
+
+            if (Match(TokenType.LeftParen))
+            {
+                Expression inner = ParseExpression();
+                Consume(TokenType.RightParen, "Expected ')' after expression.");
+                return new GroupingExpression(inner);
+            }
+
+            throw Error(Peek(), DescribeUnexpected(Peek()));
+        }
+
+        // Message for a token that can't start an expression. EndOfLine has no
+        // printable lexeme, so it gets its own wording.
+        private static string DescribeUnexpected(Token token)
+        {
+            if (token.Type == TokenType.EndOfLine || token.Type == TokenType.EndOfFile)
+            {
+                return "Expected an expression, but the line ended.";
+            }
+            return $"Expected an expression, but found '{token.Lexeme}'.";
+        }
+
         // ======================== Cursor primitives ========================
 
         // The next token, not yet consumed. Safe at the end: the lexer always

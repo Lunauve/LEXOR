@@ -38,7 +38,7 @@ below.
 
 ## Current progress
 
-**Phase: increment 1 — parser helpers written, grammar rules next.**
+**Phase: increment 1 — parser complete, evaluator next.**
 
 **Increment 1 scope:** program structure (`SCRIPT AREA` / `START SCRIPT` /
 `END SCRIPT`), `DECLARE`, chained assignment, `PRINT` (with `&`, `$`, escapes),
@@ -71,19 +71,22 @@ Done:
   (+ `VariableDeclaration(Name, Initializer?)`), `ExpressionStatement`,
   `PrintStatement`; root `ScriptProgram(Declarations, Statements)`. It's named
   `ScriptProgram` because `Program` is taken by the WinForms entry class.
-- `Parser.cs` — **helper layer only, no grammar rules yet.** It has a
-  forward-only cursor (`Peek`, `Previous`, `IsAtEnd`, `Advance`), decision
-  helpers (`Check`, `Match(params)`, `Consume`), and LEXOR helpers
-  (`ConsumeEndOfLine`, and `ConsumeKeywordPair` to join two-word keywords). It
-  also has `ParseException(Token, message)`, formatted as `"Line N: …"`.
+- `Parser.cs` — **complete for increment 1.** Helpers: a forward-only cursor
+  (`Peek`, `Previous`, `IsAtEnd`, `Advance`), decision helpers (`Check`,
+  `Match(params)`, `Consume`), and LEXOR helpers (`ConsumeEndOfLine`, and
+  `ConsumeKeywordPair` to join two-word keywords). `ParseException(Token,
+  message)` is formatted as `"Line N: …"`. Grammar rules: `Parse()` →
+  `ParseDeclaration` / `ParseStatement` (PRINT or assignment; a bare
+  non-assignment expression line is rejected; code after `END SCRIPT` is
+  rejected) → the expression precedence chain (decisions below). Verified
+  against all three spec examples in a scratchpad net472 project.
 - `Form1.cs` / `Program.cs` — WinForms shell. `component_button_RUN_Click`
   currently runs the lexer and dumps the token stream into `component_console`
   for debugging. It's a placeholder, not real execution.
 
 Next (the rest of the pipeline):
-1. **Parser grammar rules**: `Parse()` → `ScriptProgram`, then
-   `ParseDeclaration`, then the expression precedence chain (grammar below).
-   Decisions already settled:
+1. ~~**Parser grammar rules**~~ — DONE. Decisions it implements (keep them
+   when extending the parser):
    - **Stop at the first error.** No resynchronizing.
    - **Declarations-first comes from structure:** a `while (Check(Declare))`
      loop, then the statements loop. A `DECLARE` that reaches `ParseStatement`
@@ -91,6 +94,15 @@ Next (the rest of the pipeline):
    - **Assignment is parsed as an expression.** There is no two-token
      lookahead: parse the left side, and on `Match(Assign)` require it to be a
      `VariableExpression`, then recurse so `x=y=4` nests right to left.
+   - **Precedence chain** (loosest → tightest), one method per level:
+     `ParseAssignment` → `ParseConcatenation` (`&`) → `ParseOr` → `ParseAnd`
+     → `ParseNot` → `ParseComparison` (all six relational ops, one level) →
+     `ParseAdditive` → `ParseMultiplicative` → `ParseUnary` (`+`/`-`) →
+     `ParsePrimary` (literals, variables, `( )`, `$`, escapes). The spec
+     doesn't fix the levels for `&` and `NOT`; the user chose these:
+     - `&` is loosest so that `"sum: " & a + b` concatenates the sum.
+     - `NOT` sits between AND and comparison, so `NOT a < b` means
+       `NOT (a < b)`. It builds a `UnaryExpression`.
    - **EOF loop trap:** `Check` is false at `EndOfFile`, so block loops must be
      `while (!Check(End) && !IsAtEnd())`, or a missing `END` loops forever.
 2. **Evaluator/interpreter** — walk the AST with C# 9 `switch` pattern matching

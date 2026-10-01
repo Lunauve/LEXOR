@@ -1,0 +1,1625 @@
+%% =============================================================================
+%%  LEXOR — INCREMENT 1 TEST CASES
+%% =============================================================================
+%%
+%%  Scope (increment 1): SCRIPT AREA / START SCRIPT / END SCRIPT, DECLARE,
+%%  (chained) assignment, PRINT (with &, $, escapes), and the full expression
+%%  grammar (arithmetic, relational, logical, unary, grouping).
+%%  NOT covered: SCAN, IF / ELSE IF / ELSE, FOR, REPEAT WHEN.
+%%
+%%  HOW TO USE
+%%    Copy everything between "---- CODE ----" and the next "----" marker into
+%%    the editor and press RUN. Compare the console with the block below it.
+%%
+%%  EXPECTATION KINDS
+%%    ---- EXPECTED OUTPUT ----         exact console text. "(no output)" means
+%%                                      the console stays empty.
+%%    ---- EXPECTED PARSE ERROR ----    exact message thrown by Parser.cs today
+%%                                      (checked against the current parser).
+%%    ---- EXPECTED RUNTIME ERROR ----  the program PARSES fine, but the
+%%                                      evaluator must reject it. The wording
+%%                                      is up to you; the line number and the
+%%                                      cause are what matter.
+%%
+%%  CONFIDENCE TAGS (in each test header)
+%%    [SPEC]      Output is given in the spec PDF.
+%%    [GRAMMAR]   Follows directly from the spec plus the parser decisions in
+%%                CLAUDE.md (precedence of &, NOT, etc.).
+%%    [PROPOSED]  The spec says nothing about this. The expected result is a
+%%                reasonable default (usually what C# does). Decide whether you
+%%                agree, and edit the expectation if you don't.
+%%
+%%  ASSUMPTIONS USED THROUGHOUT (change them here if you decide otherwise)
+%%    * PRINT does NOT add a newline by itself; only $ does (see test 3.10).
+%%    * Output has no leading space (the spec PDF's leading space is treated as
+%%      layout, not output).
+%%    * BOOL values print as TRUE / FALSE.
+%%
+%%  Sections
+%%    1. Spec examples                 7. Logical operators
+%%    2. Program structure & comments  8. FLOAT
+%%    3. PRINT, &, $, escapes          9. Parse errors
+%%    4. Declarations                 10. Runtime errors
+%%    5. Assignment                   11. Open questions
+%%    6. Arithmetic & relational
+%% =============================================================================
+
+
+%% =============================================================================
+%%  1. SPEC EXAMPLES
+%% =============================================================================
+
+#### TEST 1.1 — Spec example 1: declarations, chained assignment, mixed PRINT [SPEC]
+---- CODE ----
+%% this is a sample program in LEXOR
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x, y, z=5
+DECLARE CHAR a_1='n'
+DECLARE BOOL t="TRUE"
+x=y=4
+a_1='c'
+%% this is a comment
+PRINT: x & t & z & $ & a_1 & [#] & "last"
+END SCRIPT
+---- EXPECTED OUTPUT ----
+4TRUE5
+c#last
+---- END ----
+
+#### TEST 1.2 — Spec example 2: arithmetic with grouping and unary minus [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT xyz, abc=100
+xyz = ((abc *5)/10 + 10) * -1
+PRINT: [[] & xyz & []]
+END SCRIPT
+---- EXPECTED OUTPUT ----
+[-60]
+---- END ----
+
+#### TEST 1.3 — Spec example 3: relational + logical into a BOOL [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a=100, b=200, c=300
+DECLARE BOOL d="FALSE"
+d = (a < b AND c <>200)
+PRINT: d
+END SCRIPT
+---- EXPECTED OUTPUT ----
+TRUE
+---- END ----
+
+#### TEST 1.4 — Spec example 1 pasted with typographic quotes (from the PDF) [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x, y, z=5
+DECLARE CHAR a_1=‘n’
+DECLARE BOOL t=“TRUE”
+x=y=4
+a_1=‘c’
+PRINT: x & t & z & $ & a_1 & [#] & “last”
+END SCRIPT
+---- EXPECTED OUTPUT ----
+4TRUE5
+c#last
+---- END ----
+
+
+%% =============================================================================
+%%  2. PROGRAM STRUCTURE & COMMENTS
+%% =============================================================================
+
+#### TEST 2.1 — Smallest valid program [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+END SCRIPT
+---- EXPECTED OUTPUT ----
+(no output)
+---- END ----
+
+#### TEST 2.2 — Declarations only, no statements [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a=1, b=2
+DECLARE CHAR c='x'
+END SCRIPT
+---- EXPECTED OUTPUT ----
+(no output)
+---- END ----
+
+#### TEST 2.3 — Statements only, no declarations [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: "no variables here"
+END SCRIPT
+---- EXPECTED OUTPUT ----
+no variables here
+---- END ----
+
+#### TEST 2.4 — Comments everywhere, blank lines, indentation [GRAMMAR]
+---- CODE ----
+%% comment before SCRIPT AREA
+
+SCRIPT AREA
+%% comment between the header lines
+START SCRIPT
+
+    %% indented comment before the declarations
+    DECLARE INT x=1      %% trailing comment on a declaration
+
+
+	%% tab-indented comment
+    x = x + 1            %% trailing comment on an assignment
+    PRINT: x             %% trailing comment on a PRINT
+END SCRIPT
+%% comment after END SCRIPT is still fine
+
+---- EXPECTED OUTPUT ----
+2
+---- END ----
+
+#### TEST 2.5 — %% inside a string is text, not a comment [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: "100%% sure"
+END SCRIPT
+---- EXPECTED OUTPUT ----
+100%% sure
+---- END ----
+
+#### TEST 2.6 — Single % is modulo; %% right after it starts a comment [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT r
+r = 17 % 5 %% seventeen mod five
+PRINT: r
+END SCRIPT
+---- EXPECTED OUTPUT ----
+2
+---- END ----
+
+
+%% =============================================================================
+%%  3. PRINT, CONCATENATION (&), NEWLINE ($), ESCAPES ([ ])
+%% =============================================================================
+
+#### TEST 3.1 — Plain string [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: "Hello, World!"
+END SCRIPT
+---- EXPECTED OUTPUT ----
+Hello, World!
+---- END ----
+
+#### TEST 3.2 — $ as newline, including two in a row (blank line) [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: "a" & $ & "b" & $ & $ & "c"
+END SCRIPT
+---- EXPECTED OUTPUT ----
+a
+b
+
+c
+---- END ----
+
+#### TEST 3.3 — PRINT of only $ [GRAMMAR]
+%% Output is a single newline: "x", newline, "y".
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: "x"
+PRINT: $
+PRINT: "y"
+END SCRIPT
+---- EXPECTED OUTPUT ----
+x
+y
+---- END ----
+
+#### TEST 3.4 — The three spec escapes [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: [[] & [#] & []]
+END SCRIPT
+---- EXPECTED OUTPUT ----
+[#]
+---- END ----
+
+#### TEST 3.5 — Escaping LEXOR's own symbols: $ & % [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: "price" & [$] & "5 " & [&] & " 10" & [%]
+END SCRIPT
+---- EXPECTED OUTPUT ----
+price$5 & 10%
+---- END ----
+
+#### TEST 3.6 — Symbols inside a string are taken literally [GRAMMAR]
+%% Neither $ nor [#] nor & is special inside "...".
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: "50% off [#] $ & done"
+END SCRIPT
+---- EXPECTED OUTPUT ----
+50% off [#] $ & done
+---- END ----
+
+#### TEST 3.7 — & is loosest: arithmetic finishes before concatenation [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a=3, b=4
+PRINT: "sum: " & a + b & ", product: " & a * b
+END SCRIPT
+---- EXPECTED OUTPUT ----
+sum: 7, product: 12
+---- END ----
+
+#### TEST 3.8 — & is looser than comparison too [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a=3, b=4
+PRINT: "a<b is " & a < b & ", a==b is " & a == b
+END SCRIPT
+---- EXPECTED OUTPUT ----
+a<b is TRUE, a==b is FALSE
+---- END ----
+
+#### TEST 3.9 — Every type concatenated together [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT i=7
+DECLARE CHAR c='q'
+DECLARE BOOL b="FALSE"
+PRINT: i & c & b & "!" & -i
+END SCRIPT
+---- EXPECTED OUTPUT ----
+7qFALSE!-7
+---- END ----
+
+#### TEST 3.10 — Consecutive PRINTs do not add newlines [PROPOSED]
+%% Spec example 1 uses $ explicitly for its line break, which suggests
+%% PRINT itself adds nothing. If you decide PRINT ends with a newline,
+%% this becomes "a" / "b" / "c" on three lines.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: "a"
+PRINT: "b"
+PRINT: "c"
+END SCRIPT
+---- EXPECTED OUTPUT ----
+abc
+---- END ----
+
+#### TEST 3.11 — PRINT of a bare literal of each kind [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: 42 & $
+PRINT: 'z' & $
+PRINT: "TRUE" & $
+PRINT: (1 + 1)
+END SCRIPT
+---- EXPECTED OUTPUT ----
+42
+z
+TRUE
+2
+---- END ----
+
+
+%% =============================================================================
+%%  4. DECLARATIONS
+%% =============================================================================
+
+#### TEST 4.1 — One of each type, with initializers [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT i=42
+DECLARE FLOAT f=3.5
+DECLARE CHAR c='z'
+DECLARE BOOL b="FALSE"
+PRINT: i & " " & f & " " & c & " " & b
+END SCRIPT
+---- EXPECTED OUTPUT ----
+42 3.5 z FALSE
+---- END ----
+
+#### TEST 4.2 — Mixed initialized / uninitialized names in one DECLARE [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a, b=2, c
+a = 1
+c = 3
+PRINT: a & b & c
+END SCRIPT
+---- EXPECTED OUTPUT ----
+123
+---- END ----
+
+#### TEST 4.3 — Initializer is a full expression [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a=2+3*4, b=(2+3)*4, c=-10
+PRINT: a & " " & b & " " & c
+END SCRIPT
+---- EXPECTED OUTPUT ----
+14 20 -10
+---- END ----
+
+#### TEST 4.4 — Initializer refers to a variable declared earlier [PROPOSED]
+%% Assumes names are created left-to-right, each initialized as it is declared.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a=10, b=a*2
+DECLARE INT c=a+b
+PRINT: a & " " & b & " " & c
+END SCRIPT
+---- EXPECTED OUTPUT ----
+10 20 30
+---- END ----
+
+#### TEST 4.5 — Several DECLARE lines of the same type [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a=1
+DECLARE INT b=2
+DECLARE INT c=3
+PRINT: a + b + c
+END SCRIPT
+---- EXPECTED OUTPUT ----
+6
+---- END ----
+
+#### TEST 4.6 — Identifier shapes: underscore start, digits, case sensitivity [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x=1, X=2, _y=3, a_1=4, abc123=5, __=6
+DECLARE INT Print=7, int=8
+PRINT: x & X & _y & a_1 & abc123 & __ & Print & int
+END SCRIPT
+---- EXPECTED OUTPUT ----
+12345678
+---- END ----
+
+#### TEST 4.7 — Initializer with spaces around = and commas [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT   p  =  5 ,   q   =   6
+PRINT: p & q
+END SCRIPT
+---- EXPECTED OUTPUT ----
+56
+---- END ----
+
+
+%% =============================================================================
+%%  5. ASSIGNMENT
+%% =============================================================================
+
+#### TEST 5.1 — Chained assignment of three [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a, b, c
+a = b = c = 7
+PRINT: a & b & c
+END SCRIPT
+---- EXPECTED OUTPUT ----
+777
+---- END ----
+
+#### TEST 5.2 — Chained assignment of an expression [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a, b
+a = b = 2 + 3 * 2
+PRINT: a & " " & b
+END SCRIPT
+---- EXPECTED OUTPUT ----
+8 8
+---- END ----
+
+#### TEST 5.3 — Reassignment uses the current value [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x=1
+x = x + 1
+x = x * 10
+x = x - 5
+PRINT: x
+END SCRIPT
+---- EXPECTED OUTPUT ----
+15
+---- END ----
+
+#### TEST 5.4 — Swap through a temporary [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a=1, b=2, temp
+temp = a
+a = b
+b = temp
+PRINT: a & b
+END SCRIPT
+---- EXPECTED OUTPUT ----
+21
+---- END ----
+
+#### TEST 5.5 — Reassigning CHAR and BOOL [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE CHAR c='a'
+DECLARE BOOL b="TRUE"
+c = 'b'
+b = "FALSE"
+PRINT: c & b
+END SCRIPT
+---- EXPECTED OUTPUT ----
+bFALSE
+---- END ----
+
+#### TEST 5.6 — Chained BOOL assignment from a comparison [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a=1, b=2
+DECLARE BOOL p, q
+p = q = a < b
+PRINT: p & " " & q
+END SCRIPT
+---- EXPECTED OUTPUT ----
+TRUE TRUE
+---- END ----
+
+
+%% =============================================================================
+%%  6. ARITHMETIC & RELATIONAL (INT)
+%% =============================================================================
+
+#### TEST 6.1 — Precedence and left associativity [GRAMMAR]
+%% 2+3*4=14 | (2+3)*4=20 | 10-4-3=3 | 100/10/5=2 | 2*3%4=2 | 20-6/2*3=11
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: 2 + 3 * 4 & " " & (2 + 3) * 4 & " " & 10 - 4 - 3 & " " & 100 / 10 / 5 & " " & 2 * 3 % 4 & " " & 20 - 6 / 2 * 3
+END SCRIPT
+---- EXPECTED OUTPUT ----
+14 20 3 2 2 11
+---- END ----
+
+#### TEST 6.2 — INT division truncates [GRAMMAR]
+%% INT / INT stays INT (strongly typed), so 7/2 is 3, not 3.5.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT q
+q = 7 / 2
+PRINT: q & " " & 1 / 3 & " " & 9 / 3
+END SCRIPT
+---- EXPECTED OUTPUT ----
+3 0 3
+---- END ----
+
+#### TEST 6.3 — Modulo [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: 10 % 3 & " " & 9 % 3 & " " & 3 % 10
+END SCRIPT
+---- EXPECTED OUTPUT ----
+1 0 3
+---- END ----
+
+#### TEST 6.4 — Negative division and modulo truncate toward zero [PROPOSED]
+%% C# semantics: -7/2 = -3, -7%3 = -1, 7%-3 = 1.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: -7 / 2 & " " & -7 % 3 & " " & 7 % -3
+END SCRIPT
+---- EXPECTED OUTPUT ----
+-3 -1 1
+---- END ----
+
+#### TEST 6.5 — Unary plus and minus, stacked [GRAMMAR]
+%% -(-5)=5 | - -5=5 | +5=5 | -(2+3)=-5 | 3 - -2=5 | 3--2=5 | -x*2=-8
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x=4
+PRINT: -(-5) & " " & - -5 & " " & +5 & " " & -(2+3) & " " & 3 - -2 & " " & 3--2 & " " & -x*2
+END SCRIPT
+---- EXPECTED OUTPUT ----
+5 5 5 -5 5 5 -8
+---- END ----
+
+#### TEST 6.6 — Deeply nested grouping [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT r
+r = ((((1 + 2)) * (3)) - ((4)))
+PRINT: r
+END SCRIPT
+---- EXPECTED OUTPUT ----
+5
+---- END ----
+
+#### TEST 6.7 — Spaces are optional around operators [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a=6,b=3
+PRINT: a+b&" "&a-b&" "&a*b&" "&a/b&" "&a%b
+END SCRIPT
+---- EXPECTED OUTPUT ----
+9 3 18 2 0
+---- END ----
+
+#### TEST 6.8 — All six relational operators [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a=5, b=10
+PRINT: (a > b) & " " & (a < b) & " " & (a >= 5) & " " & (a <= 4) & " " & (a == 5) & " " & (a <> 5)
+END SCRIPT
+---- EXPECTED OUTPUT ----
+FALSE TRUE TRUE FALSE TRUE FALSE
+---- END ----
+
+#### TEST 6.9 — Arithmetic binds tighter than comparison [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a=5, b=10
+DECLARE BOOL r
+r = a * 2 == b
+PRINT: r & " " & (a + 1 > b - 5) & " " & (a - b < -4)
+END SCRIPT
+---- EXPECTED OUTPUT ----
+TRUE TRUE TRUE
+---- END ----
+
+#### TEST 6.10 — Largest INT (4 bytes) [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT big=2147483647, small
+small = -2147483647 - 1
+PRINT: big & $ & small
+END SCRIPT
+---- EXPECTED OUTPUT ----
+2147483647
+-2147483648
+---- END ----
+
+#### TEST 6.11 — Equality on CHAR [PROPOSED]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE CHAR a='x', b='x', c='y'
+PRINT: (a == b) & " " & (a <> c) & " " & (a == c)
+END SCRIPT
+---- EXPECTED OUTPUT ----
+TRUE TRUE FALSE
+---- END ----
+
+#### TEST 6.12 — Ordering on CHAR compares character codes [PROPOSED]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: ('a' < 'b') & " " & ('Z' < 'a') & " " & ('b' >= 'c')
+END SCRIPT
+---- EXPECTED OUTPUT ----
+TRUE TRUE FALSE
+---- END ----
+
+
+%% =============================================================================
+%%  7. LOGICAL OPERATORS (AND / OR / NOT)
+%% =============================================================================
+
+#### TEST 7.1 — AND / OR / NOT truth table [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE BOOL t="TRUE", f="FALSE"
+PRINT: (t AND t) & " " & (t AND f) & " " & (f AND f) & $
+PRINT: (t OR f) & " " & (f OR t) & " " & (f OR f) & $
+PRINT: (NOT t) & " " & (NOT f)
+END SCRIPT
+---- EXPECTED OUTPUT ----
+TRUE FALSE FALSE
+TRUE TRUE FALSE
+FALSE TRUE
+---- END ----
+
+#### TEST 7.2 — AND binds tighter than OR [GRAMMAR]
+%% t OR f AND f = t OR (f AND f) = TRUE   (left-to-right would give FALSE)
+%% f AND f OR t = (f AND f) OR t = TRUE
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE BOOL t="TRUE", f="FALSE", r1, r2
+r1 = t OR f AND f
+r2 = f AND f OR t
+PRINT: r1 & " " & r2
+END SCRIPT
+---- EXPECTED OUTPUT ----
+TRUE TRUE
+---- END ----
+
+#### TEST 7.3 — NOT applies to the whole comparison [GRAMMAR]
+%% NOT a < b means NOT (a < b) = NOT TRUE = FALSE
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a=5, b=10
+DECLARE BOOL r
+r = NOT a < b
+PRINT: r
+END SCRIPT
+---- EXPECTED OUTPUT ----
+FALSE
+---- END ----
+
+#### TEST 7.4 — NOT binds tighter than AND / OR, and stacks [GRAMMAR]
+%% NOT f AND f = (NOT f) AND f = FALSE  |  NOT NOT t = TRUE
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE BOOL t="TRUE", f="FALSE", r1, r2
+r1 = NOT f AND f
+r2 = NOT NOT t
+PRINT: r1 & " " & r2
+END SCRIPT
+---- EXPECTED OUTPUT ----
+FALSE TRUE
+---- END ----
+
+#### TEST 7.5 — Comparisons combined with logic, no parentheses [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a=5, b=10, c=15
+DECLARE BOOL r
+r = a < b AND b < c OR a == c
+PRINT: r & " "
+r = NOT a > b AND c - b == a
+PRINT: r & " "
+r = a > b OR b > c
+PRINT: r
+END SCRIPT
+---- EXPECTED OUTPUT ----
+TRUE TRUE FALSE
+---- END ----
+
+#### TEST 7.6 — Grouping overrides logical precedence [GRAMMAR]
+%% (t OR f) AND f = FALSE   vs   t OR f AND f = TRUE (test 7.2)
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE BOOL t="TRUE", f="FALSE"
+PRINT: ((t OR f) AND f) & " " & NOT (t AND f)
+END SCRIPT
+---- EXPECTED OUTPUT ----
+FALSE TRUE
+---- END ----
+
+#### TEST 7.7 — String literals "TRUE" / "FALSE" used directly in logic [PROPOSED]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE BOOL r
+r = "TRUE" AND NOT "FALSE"
+PRINT: r
+END SCRIPT
+---- EXPECTED OUTPUT ----
+TRUE
+---- END ----
+
+#### TEST 7.8 — Equality between BOOLs [PROPOSED]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE BOOL t="TRUE", f="FALSE", u="TRUE"
+PRINT: (t == u) & " " & (t <> f) & " " & (t == f)
+END SCRIPT
+---- EXPECTED OUTPUT ----
+TRUE TRUE FALSE
+---- END ----
+
+
+%% =============================================================================
+%%  8. FLOAT
+%%  Float output format is not in the spec. These assume C#'s default
+%%  float.ToString(InvariantCulture): 3.5 -> "3.5", but 3.0 -> "3".
+%% =============================================================================
+
+#### TEST 8.1 — FLOAT arithmetic with non-whole results [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE FLOAT f=2.5, g=0.5
+PRINT: f * g & " " & f + 0.25 & " " & f - 3.75 & " " & 0.5 / 4.0
+END SCRIPT
+---- EXPECTED OUTPUT ----
+1.25 2.75 -1.25 0.125
+---- END ----
+
+#### TEST 8.2 — FLOAT division does not truncate [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE FLOAT f
+f = 7.0 / 2.0
+PRINT: f
+END SCRIPT
+---- EXPECTED OUTPUT ----
+3.5
+---- END ----
+
+#### TEST 8.3 — Mixed INT and FLOAT promotes to FLOAT [PROPOSED]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT i=7
+DECLARE FLOAT f
+f = i / 2.0
+PRINT: f & " " & i * 0.5 & " " & (i > 6.5)
+END SCRIPT
+---- EXPECTED OUTPUT ----
+3.5 3.5 TRUE
+---- END ----
+
+#### TEST 8.4 — Assigning an INT value to a FLOAT variable widens it [PROPOSED]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE FLOAT f=5
+f = f / 2
+PRINT: f
+END SCRIPT
+---- EXPECTED OUTPUT ----
+2.5
+---- END ----
+
+#### TEST 8.5 — Whole-valued FLOAT formatting [PROPOSED]
+%% With plain float.ToString() this prints "3". If you'd rather show "3.0",
+%% change the formatter AND this expectation.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE FLOAT f=1.5
+f = f * 2
+PRINT: f
+END SCRIPT
+---- EXPECTED OUTPUT ----
+3
+---- END ----
+
+#### TEST 8.6 — Unary minus and modulo on FLOAT [PROPOSED]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE FLOAT f=5.5
+PRINT: -f & " " & f % 2
+END SCRIPT
+---- EXPECTED OUTPUT ----
+-5.5 1.5
+---- END ----
+
+
+%% =============================================================================
+%%  9. PARSE ERRORS
+%%  Messages are exactly what the current Parser.cs throws.
+%% =============================================================================
+
+#### TEST 9.1 — Missing SCRIPT AREA [GRAMMAR]
+---- CODE ----
+START SCRIPT
+PRINT: "hi"
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 1: Expected 'SCRIPT AREA'.
+---- END ----
+
+#### TEST 9.2 — Only half of SCRIPT AREA [GRAMMAR]
+---- CODE ----
+SCRIPT
+START SCRIPT
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 1: Expected 'SCRIPT AREA'.
+---- END ----
+
+#### TEST 9.3 — Missing START SCRIPT [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+DECLARE INT x
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 2: Expected 'START SCRIPT'.
+---- END ----
+
+#### TEST 9.4 — Missing END SCRIPT [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: "never closed"
+---- EXPECTED PARSE ERROR ----
+Line 4: Expected 'END SCRIPT'.
+---- END ----
+
+#### TEST 9.5 — SCRIPT AREA and START SCRIPT on one line [GRAMMAR]
+---- CODE ----
+SCRIPT AREA START SCRIPT
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 1: Expected end of line after 'SCRIPT AREA'.
+---- END ----
+
+#### TEST 9.6 — Code after END SCRIPT [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+END SCRIPT
+PRINT: "too late"
+---- EXPECTED PARSE ERROR ----
+Line 4: Unexpected code after 'END SCRIPT'.
+---- END ----
+
+#### TEST 9.7 — DECLARE after an executable statement [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x=1
+PRINT: x
+DECLARE INT y=2
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 5: DECLARE must come immediately after 'START SCRIPT', before any other statement.
+---- END ----
+
+#### TEST 9.8 — Two statements on one line [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x, y
+x = 1 y = 2
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 4: Expected end of line after assignment.
+---- END ----
+
+#### TEST 9.9 — Two declarations on one line [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x DECLARE INT y
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected end of line after declaration.
+---- END ----
+
+#### TEST 9.10 — PRINT without a colon [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT "hi"
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected ':' after 'PRINT'.
+---- END ----
+
+#### TEST 9.11 — PRINT with nothing to print [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT:
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected an expression, but the line ended.
+---- END ----
+
+#### TEST 9.12 — A bare expression is not a statement [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x=1
+x + 1
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 4: Expected a statement, but found 'x'.
+---- END ----
+
+#### TEST 9.13 — Assigning to a literal [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x
+5 = x
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 4: Can only assign to a variable.
+---- END ----
+
+#### TEST 9.14 — Assigning to a parenthesized variable [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x
+(x) = 5
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 4: Can only assign to a variable.
+---- END ----
+
+#### TEST 9.15 — Assigning to an expression in a chain [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x, y
+x = y + 1 = 5
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 4: Can only assign to a variable.
+---- END ----
+
+#### TEST 9.16 — Missing closing parenthesis [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x
+x = (1 + 2 * 3
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 4: Expected ')' after expression.
+---- END ----
+
+#### TEST 9.17 — Extra closing parenthesis [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x
+x = (1 + 2))
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 4: Expected end of line after assignment.
+---- END ----
+
+#### TEST 9.18 — Dangling binary operator [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x
+x = 5 +
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 4: Expected an expression, but the line ended.
+---- END ----
+
+#### TEST 9.19 — Two binary operators in a row [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x
+x = 5 * / 2
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 4: Expected an expression, but found '/'.
+---- END ----
+
+#### TEST 9.20 — == used where = was meant, and vice versa [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x
+x == 5
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 4: Expected a statement, but found 'x'.
+---- END ----
+
+#### TEST 9.21 — Doubled assignment sign [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x
+x = = 5
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 4: Expected an expression, but found '='.
+---- END ----
+
+#### TEST 9.22 — Dangling & [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: "a" &
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected an expression, but the line ended.
+---- END ----
+
+#### TEST 9.23 — Missing operand of AND [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE BOOL b
+b = "TRUE" AND
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 4: Expected an expression, but the line ended.
+---- END ----
+
+#### TEST 9.24 — DECLARE without a data type [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE x=5
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected a data type (INT, FLOAT, CHAR, or BOOL) after 'DECLARE'.
+---- END ----
+
+#### TEST 9.25 — Unknown data type (STRING is not a LEXOR type) [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE STRING s="hi"
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected a data type (INT, FLOAT, CHAR, or BOOL) after 'DECLARE'.
+---- END ----
+
+#### TEST 9.26 — Reserved word as a variable name [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT PRINT
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 9.27 — Reserved word AND as a variable name [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE BOOL AND="TRUE"
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 9.28 — Identifier starting with a digit [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT 1x
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 9.29 — Missing comma between names [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x y
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected end of line after declaration.
+---- END ----
+
+#### TEST 9.30 — Trailing comma in DECLARE [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x,
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 9.31 — DECLARE with a missing initializer value [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x=
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected an expression, but the line ended.
+---- END ----
+
+#### TEST 9.32 — Keywords are case-sensitive: lowercase print [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+print: "hi"
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected a statement, but found 'print'.
+---- END ----
+
+#### TEST 9.33 — Keywords are case-sensitive: lowercase script area [SPEC]
+---- CODE ----
+script area
+START SCRIPT
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 1: Expected 'SCRIPT AREA'.
+---- END ----
+
+#### TEST 9.34 — Unrecognized character [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x
+x = 5 @ 3
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 4: Expected end of line after assignment.
+---- END ----
+
+#### TEST 9.35 — Malformed escape: more than one character [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: [ab]
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected an expression, but found '[a'.
+---- END ----
+
+#### TEST 9.36 — Empty escape [] [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: []
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected an expression, but found '[]'.
+---- END ----
+
+#### TEST 9.37 — CHAR literal with two characters [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE CHAR c='ab'
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected an expression, but found ''a'.
+---- END ----
+
+#### TEST 9.38 — Empty CHAR literal [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE CHAR c=''
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected an expression, but found '''.
+---- END ----
+
+#### TEST 9.39 — Unterminated string [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: "no closing quote
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected an expression, but found '"no closing quote'.
+---- END ----
+
+#### TEST 9.40 — A number with a trailing dot is not a FLOAT [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE FLOAT f=5.
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 3: Expected end of line after declaration.
+---- END ----
+
+#### TEST 9.41 — SCAN is not part of increment 1 [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x
+SCAN: x
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 4: Expected an expression, but found 'SCAN'.
+---- END ----
+
+#### TEST 9.42 — IF is not part of increment 1 [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x=1
+IF (x == 1)
+START IF
+PRINT: x
+END IF
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 4: Expected an expression, but found 'IF'.
+---- END ----
+
+#### TEST 9.43 — Errors report the right line number with comments/blank lines above [GRAMMAR]
+---- CODE ----
+%% line 1
+SCRIPT AREA
+START SCRIPT
+
+%% line 5
+
+DECLARE INT x
+x = (1 +
+END SCRIPT
+---- EXPECTED PARSE ERROR ----
+Line 8: Expected an expression, but the line ended.
+---- END ----
+
+
+%% =============================================================================
+%%  10. RUNTIME ERRORS
+%%  Every program here PARSES. The evaluator has to reject it. Pick your own
+%%  wording; the expectation names the line and the cause.
+%% =============================================================================
+
+#### TEST 10.1 — Using an undeclared variable [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: ghost
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 3: variable 'ghost' is not declared.
+---- END ----
+
+#### TEST 10.2 — Assigning to an undeclared variable [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x
+y = 5
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 4: variable 'y' is not declared.
+---- END ----
+
+#### TEST 10.3 — Case-sensitivity makes X a different, undeclared variable [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x=1
+X = 2
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 4: variable 'X' is not declared.
+---- END ----
+
+#### TEST 10.4 — Declaring the same name twice (same line) [PROPOSED]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x, x
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 3: variable 'x' is already declared.
+---- END ----
+
+#### TEST 10.5 — Declaring the same name twice (different type) [PROPOSED]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x
+DECLARE CHAR x
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 4: variable 'x' is already declared.
+---- END ----
+
+#### TEST 10.6 — Reading a variable that was never given a value [PROPOSED]
+%% Alternative: give every type a default (0, 0.0, ' ', FALSE) and print it.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x
+PRINT: x
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 4: variable 'x' has no value yet.
+---- END ----
+
+#### TEST 10.7 — Initializer uses a variable declared later on the same line [PROPOSED]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT a=b, b=1
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 3: variable 'b' is not declared.
+---- END ----
+
+#### TEST 10.8 — String into INT [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x="hello"
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 3: cannot assign a string to INT variable 'x'.
+---- END ----
+
+#### TEST 10.9 — Number into CHAR [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE CHAR c
+c = 5
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 4: cannot assign INT to CHAR variable 'c'.
+---- END ----
+
+#### TEST 10.10 — BOOL given a string that isn't "TRUE"/"FALSE" [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE BOOL b="YES"
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 3: BOOL variable 'b' must be "TRUE" or "FALSE".
+---- END ----
+
+#### TEST 10.11 — BOOL literal is case-sensitive [PROPOSED]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE BOOL b="true"
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 3: BOOL variable 'b' must be "TRUE" or "FALSE".
+---- END ----
+
+#### TEST 10.12 — Number into BOOL [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE BOOL b
+b = 1
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 4: cannot assign INT to BOOL variable 'b'.
+---- END ----
+
+#### TEST 10.13 — FLOAT into INT (no silent truncation) [PROPOSED]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x
+x = 3.5
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 4: cannot assign FLOAT to INT variable 'x'.
+---- END ----
+
+#### TEST 10.14 — Type error inside a chain stops the whole chain [PROPOSED]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x
+DECLARE CHAR c
+x = c = 'a'
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 5: cannot assign CHAR to INT variable 'x'.
+---- END ----
+
+#### TEST 10.15 — Integer division by zero [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x=10, zero=0
+x = x / zero
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 4: division by zero.
+---- END ----
+
+#### TEST 10.16 — Modulo by zero [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: 10 % 0
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 3: division by zero.
+---- END ----
+
+#### TEST 10.17 — FLOAT division by zero [PROPOSED]
+%% C# would quietly give Infinity. Treating it as an error is friendlier.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE FLOAT f=1.5
+f = f / 0
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 4: division by zero.
+---- END ----
+
+#### TEST 10.18 — Arithmetic on a BOOL [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE BOOL b="TRUE"
+PRINT: b + 1
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 4: '+' needs numbers, but got BOOL and INT.
+---- END ----
+
+#### TEST 10.19 — Arithmetic on a string [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: "abc" * 2
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 3: '*' needs numbers, but got a string and INT.
+---- END ----
+
+#### TEST 10.20 — AND on numbers [SPEC]
+%% Spec: logical operators take <BOOL> <op> <BOOL>.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE BOOL b
+b = 1 AND 0
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 4: 'AND' needs BOOL operands.
+---- END ----
+
+#### TEST 10.21 — NOT on a number [SPEC]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+PRINT: NOT 5
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 3: 'NOT' needs a BOOL operand.
+---- END ----
+
+#### TEST 10.22 — Unary minus on a BOOL [GRAMMAR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE BOOL b="TRUE"
+PRINT: -b
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 4: unary '-' needs a number.
+---- END ----
+
+#### TEST 10.23 — Ordering comparison on BOOLs [PROPOSED]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE BOOL t="TRUE", f="FALSE"
+PRINT: t > f
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 4: '>' cannot compare BOOL values.
+---- END ----
+
+#### TEST 10.24 — Comparing a number to a CHAR [PROPOSED]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE CHAR c='a'
+PRINT: c == 97
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 4: '==' cannot compare CHAR and INT.
+---- END ----
+
+#### TEST 10.25 — INT overflow [PROPOSED]
+%% C# would quietly wrap to -2147483648. An error is friendlier, but wrapping
+%% matches "4 bytes" literally. Pick one.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT big=2147483647
+big = big + 1
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 4: INT overflow.
+---- END ----
+
+#### TEST 10.26 — INT literal too large for 4 bytes [PROPOSED]
+%% NOTE: today Lexer.ScanNumber calls int.Parse, which throws an
+%% OverflowException (a crash, not a LEXOR error). Should be a clean error.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x=9999999999
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Line 3: INT literal 9999999999 is out of range.
+---- END ----
+
+#### TEST 10.27 — Output before the error still appears [PROPOSED]
+%% Statements run in order. Lines that succeed print before the failing one.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+DECLARE INT x=1, zero=0
+PRINT: "before" & $
+x = x / zero
+PRINT: "after"
+END SCRIPT
+---- EXPECTED RUNTIME ERROR ----
+Console shows "before" on its own line, then:
+Line 5: division by zero.
+"after" is never printed.
+---- END ----
+
+
+%% =============================================================================
+%%  11. OPEN QUESTIONS (decide before / while writing the evaluator)
+%% =============================================================================
+%%
+%%  1. Does PRINT add a trailing newline?                      -> test 3.10
+%%  2. How is a whole-valued FLOAT shown: "3" or "3.0"?        -> test 8.5
+%%  3. Is an uninitialized variable an error or a default?     -> test 10.6
+%%  4. INT overflow: wrap (C#) or error?                       -> test 10.25
+%%  5. Oversized INT literal: currently CRASHES the lexer
+%%     (int.Parse OverflowException).                          -> test 10.26
+%%  6. Is INT -> FLOAT widening allowed on assignment?         -> test 8.4
+%%  7. Are "TRUE"/"FALSE" string literals usable directly in
+%%     logic, or only after being stored in a BOOL variable?   -> test 7.7
+%%  8. Can CHARs be ordered with < >, and can mixed types be
+%%     compared?                                               -> 6.12, 10.24
+%%  9. Is a duplicate declaration a parse error or a runtime
+%%     error? (The parser doesn't track names, so runtime is
+%%     the natural fit.)                                       -> 10.4, 10.5
+%% 10. The spec's sample output shows a leading space on each line. Assumed
+%%     to be PDF layout, not output.
+%% =============================================================================
