@@ -61,6 +61,7 @@
     <Compile Include="Expressions.cs" />
     <Compile Include="Statements.cs" />
     <Compile Include="Parser.cs" />
+    <Compile Include="AstPrinter.cs" />
     <Compile Include="IsExternalInit.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Form1.resx">
