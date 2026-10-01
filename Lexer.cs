@@ -143,17 +143,21 @@ namespace LEXOR
                     ScanEscape();
                     break;
 
-                // ---- Literals with delimiters ----
-                case '\'':
-                    ScanChar();
-                    break;
-                case '"':
-                    ScanString();
-                    break;
-
-                // ---- Numbers, identifiers/keywords, or garbage ----
+                // ---- Numbers, identifiers/keywords, literals, or garbage ----
+                // Quotes are tested here (not as `case` labels) because each
+                // delimiter has several spellings: the ASCII ' and " PLUS the
+                // typographic ‘ ’ “ ” that sneak in when code is copied from the
+                // spec PDF or a word processor. See IsSingleQuote/IsDoubleQuote.
                 default:
-                    if (IsDigit(c))
+                    if (IsSingleQuote(c))
+                    {
+                        ScanChar();
+                    }
+                    else if (IsDoubleQuote(c))
+                    {
+                        ScanString();
+                    }
+                    else if (IsDigit(c))
                     {
                         ScanNumber();
                     }
@@ -198,12 +202,13 @@ namespace LEXOR
             }
         }
 
-        // Char literal: opening '\'' already consumed. Exactly one symbol, then a
-        // closing '\''. Lexeme keeps the quotes ('n'); Literal is the bare char.
+        // Char literal: opening quote (' or ‘ ’) already consumed. Exactly one
+        // symbol, then a closing quote. Lexeme keeps the quotes ('n'); Literal is
+        // the bare char.
         private void ScanChar()
         {
             // Reject unterminated ('<EOF>, '<newline>) and empty ('') literals.
-            if (IsAtEnd() || Peek() == '\n' || Peek() == '\'')
+            if (IsAtEnd() || Peek() == '\n' || IsSingleQuote(Peek()))
             {
                 AddToken(TokenType.Unknown);
                 return;
@@ -211,8 +216,9 @@ namespace LEXOR
 
             char value = Advance();
 
-            if (Match('\''))
+            if (IsSingleQuote(Peek()))
             {
+                Advance(); // consume the closing quote (any single-quote form)
                 AddToken(TokenType.CharLiteral, value);
             }
             else
@@ -222,17 +228,17 @@ namespace LEXOR
             }
         }
 
-        // String literal: opening '"' already consumed. Reads until the closing
-        // '"'. Strings do not span lines. Lexeme keeps the quotes ("hi"); Literal
+        // String literal: opening quote (" or “ ”) already consumed. Reads until
+        // the closing quote. Strings do not span lines. Lexeme keeps the quotes ("hi"); Literal
         // is the content between them.
         private void ScanString()
         {
-            while (Peek() != '"' && Peek() != '\n' && !IsAtEnd())
+            while (!IsDoubleQuote(Peek()) && Peek() != '\n' && !IsAtEnd())
             {
                 Advance();
             }
 
-            if (IsAtEnd() || Peek() != '"')
+            if (IsAtEnd() || !IsDoubleQuote(Peek()))
             {
                 AddToken(TokenType.Unknown); // unterminated string
                 return;
@@ -330,5 +336,14 @@ namespace LEXOR
 
         // Legal NON-first identifier character: letter, underscore, or digit.
         private static bool IsAlphaNumeric(char c) => IsAlpha(c) || IsDigit(c);
+
+        // Char-literal delimiter: ASCII ' or the curly ‘ (U+2018) / ’ (U+2019).
+        // Any form may open or close, so ‘n’, 'n' and even 'n’ all lex the same.
+        private static bool IsSingleQuote(char c) =>
+            c == '\'' || c == '‘' || c == '’';
+
+        // String-literal delimiter: ASCII " or the curly “ (U+201C) / ” (U+201D).
+        private static bool IsDoubleQuote(char c) =>
+            c == '"' || c == '“' || c == '”';
     }
 }
