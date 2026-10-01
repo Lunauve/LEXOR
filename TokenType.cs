@@ -79,6 +79,8 @@ namespace LEXOR
 
         // ---- Special / control ----
         Unknown,
+        EndOfLine,      // statement terminator ("one statement per line"); blank
+                        // and comment-only lines collapse, so never two in a row
         EndOfFile,
     }
 }

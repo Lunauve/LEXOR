@@ -78,6 +78,10 @@ namespace LEXOR
                 ScanToken();
             }
 
+            // Terminate the last line even when the source has no trailing
+            // newline, so every statement ends in EndOfLine and the parser never
+            // needs an "EndOfLine OR EndOfFile" special case.
+            AddEndOfLine();
             _tokens.Add(new Token(TokenType.EndOfFile, "", null, _line));
             return _tokens;
         }
@@ -94,6 +98,7 @@ namespace LEXOR
                 case '\r':
                     break;
                 case '\n':
+                    AddEndOfLine(); // tagged with the line it ends, then advance
                     _line++;
                     break;
 
@@ -324,6 +329,21 @@ namespace LEXOR
         {
             string lexeme = _source.Substring(_start, _current - _start);
             _tokens.Add(new Token(type, lexeme, literal, _line));
+        }
+
+        // Emit an EndOfLine — "one statement per line" makes the line break a
+        // real statement terminator, so the parser needs to see it. Like
+        // EndOfFile it has an empty lexeme (no visible source text) and no
+        // literal. Skipped when the stream is empty or already ends in EndOfLine:
+        // leading blank lines, runs of blank lines, and comment-only lines (the
+        // comment is consumed up to its '\n') all collapse, so the parser never
+        // has to skip more than one EndOfLine at a time.
+        private void AddEndOfLine()
+        {
+            if (_tokens.Count == 0) return;
+            if (_tokens[_tokens.Count - 1].Type == TokenType.EndOfLine) return;
+
+            _tokens.Add(new Token(TokenType.EndOfLine, "", null, _line));
         }
 
         // ---------------------------- Char classes ----------------------------
