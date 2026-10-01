@@ -43,7 +43,7 @@
             this.component_code_editor.AcceptsTab = true;
             this.component_code_editor.Location = new System.Drawing.Point(17, 19);
             this.component_code_editor.Name = "component_code_editor";
-            this.component_code_editor.Size = new System.Drawing.Size(394, 938);
+            this.component_code_editor.Size = new System.Drawing.Size(394, 530);
             this.component_code_editor.TabIndex = 0;
             this.component_code_editor.Text = "";
             // 
@@ -54,7 +54,7 @@
             this.component_console.Location = new System.Drawing.Point(423, 20);
             this.component_console.Name = "component_console";
             this.component_console.ReadOnly = true;
-            this.component_console.Size = new System.Drawing.Size(474, 652);
+            this.component_console.Size = new System.Drawing.Size(474, 242);
             this.component_console.TabIndex = 1;
             this.component_console.Text = "";
             // 
@@ -62,7 +62,7 @@
             // 
             this.component_error_log.BackColor = System.Drawing.SystemColors.WindowText;
             this.component_error_log.HideSelection = false;
-            this.component_error_log.Location = new System.Drawing.Point(424, 704);
+            this.component_error_log.Location = new System.Drawing.Point(423, 294);
             this.component_error_log.Name = "component_error_log";
             this.component_error_log.Size = new System.Drawing.Size(472, 284);
             this.component_error_log.TabIndex = 2;
@@ -71,14 +71,14 @@
             // 
             // component_scan_text
             // 
-            this.component_scan_text.Location = new System.Drawing.Point(423, 678);
+            this.component_scan_text.Location = new System.Drawing.Point(423, 268);
             this.component_scan_text.Name = "component_scan_text";
             this.component_scan_text.Size = new System.Drawing.Size(474, 20);
             this.component_scan_text.TabIndex = 3;
             // 
             // component_button_RUN
             // 
-            this.component_button_RUN.Location = new System.Drawing.Point(336, 965);
+            this.component_button_RUN.Location = new System.Drawing.Point(336, 555);
             this.component_button_RUN.Name = "component_button_RUN";
             this.component_button_RUN.Size = new System.Drawing.Size(75, 23);
             this.component_button_RUN.TabIndex = 4;
@@ -90,7 +90,7 @@
             // 
             this.component_box_tree.BackColor = System.Drawing.SystemColors.WindowText;
             this.component_box_tree.ForeColor = System.Drawing.Color.White;
-            this.component_box_tree.Location = new System.Drawing.Point(17, 994);
+            this.component_box_tree.Location = new System.Drawing.Point(17, 584);
             this.component_box_tree.Name = "component_box_tree";
             this.component_box_tree.ReadOnly = true;
             this.component_box_tree.Size = new System.Drawing.Size(880, 319);
@@ -101,7 +101,7 @@
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(914, 1319);
+            this.ClientSize = new System.Drawing.Size(911, 906);
             this.Controls.Add(this.component_box_tree);
             this.Controls.Add(this.component_button_RUN);
             this.Controls.Add(this.component_scan_text);
