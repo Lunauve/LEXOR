@@ -1574,14 +1574,15 @@ Line 4: INT overflow.
 ---- END ----
 
 #### TEST 10.26 — INT literal too large for 4 bytes [PROPOSED]
-%% NOTE: today Lexer.ScanNumber calls int.Parse, which throws an
-%% OverflowException (a crash, not a LEXOR error). Should be a clean error.
+%% The literal is known to be too big before anything runs, so this is
+%% reported as a PARSE error: the lexer marks the token (null Literal) and
+%% Parser.ParsePrimary throws. (It used to crash with an OverflowException.)
 ---- CODE ----
 SCRIPT AREA
 START SCRIPT
 DECLARE INT x=9999999999
 END SCRIPT
----- EXPECTED RUNTIME ERROR ----
+---- EXPECTED PARSE ERROR ----
 Line 3: INT literal 9999999999 is out of range.
 ---- END ----
 
@@ -1604,6 +1605,13 @@ Line 5: division by zero.
 
 %% =============================================================================
 %%  11. OPEN QUESTIONS (decide before / while writing the evaluator)
+%%
+%%  RESOLVED in Interpreter.cs: every [PROPOSED] expectation above was
+%%  adopted as written (PRINT adds no newline, 3.0 prints as "3", reading an
+%%  unset variable is an error, INT overflow is an error, INT widens to FLOAT,
+%%  "TRUE"/"FALSE" work directly in logic, CHARs order by code, mixed-type
+%%  comparison is an error, duplicate declarations are runtime errors), except
+%%  #5, which became a parse error (see test 10.26).
 %% =============================================================================
 %%
 %%  1. Does PRINT add a trailing newline?                      -> test 3.10

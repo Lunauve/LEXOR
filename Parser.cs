@@ -329,6 +329,12 @@ namespace LEXOR
             if (Match(TokenType.IntLiteral, TokenType.FloatLiteral,
                       TokenType.CharLiteral, TokenType.StringLiteral))
             {
+                // The lexer leaves Literal null on an INT literal that doesn't
+                // fit in 4 bytes (it can't report errors itself).
+                if (Previous().Literal == null)
+                {
+                    throw Error(Previous(), $"INT literal {Previous().Lexeme} is out of range.");
+                }
                 return new LiteralExpression(Previous().Literal);
             }
 

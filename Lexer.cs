@@ -280,8 +280,18 @@ namespace LEXOR
             }
             else
             {
-                int i = int.Parse(text, CultureInfo.InvariantCulture);
-                AddToken(TokenType.IntLiteral, i);
+                // INT is 4 bytes. A literal too big for int (e.g. 9999999999)
+                // would make int.Parse throw and crash the GUI, so it is still
+                // emitted as an IntLiteral but with a null Literal; the parser
+                // turns that into a proper "out of range" error with a line.
+                if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int i))
+                {
+                    AddToken(TokenType.IntLiteral, i);
+                }
+                else
+                {
+                    AddToken(TokenType.IntLiteral, null);
+                }
             }
         }
 
