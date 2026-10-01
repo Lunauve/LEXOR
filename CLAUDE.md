@@ -92,9 +92,10 @@ Done:
   `component_box_tree`.
 - `Form1.cs` / `Program.cs` — WinForms shell. `component_button_RUN_Click` runs
   the full pipeline: lexer → parser (the AST goes to `component_box_tree`) →
-  interpreter (output goes to `component_console` through a `StringWriter`). A
-  parse error shows `Parse error: Line N: …` in both panes. A runtime error shows
-  anything already printed, then `Runtime error: Line N: …` on its own line.
+  interpreter (output goes to `component_console` through a `StringWriter`).
+  Errors go to `component_error_log` (a Details-view ListView with Type /
+  Message columns, cleared each run), not the console. A parse error clears the
+  tree and console. A runtime error keeps anything already printed in the console.
 - `tests/increment1_test_cases.txt` — about 130 cases (expected output, parse
   errors, runtime errors). **All pass**, checked with a scratchpad harness (an
   SDK `net472` exe that compiles the interpreter files and parses this file;
