@@ -7,16 +7,16 @@
       "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
     },
     {
+      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\lexer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:lexer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|F:\\LEXOR\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\statements.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:statements.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\lexer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:lexer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\parser.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -42,7 +42,7 @@
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 2,
               "Title": "Form1.cs",
               "DocumentMoniker": "F:\\LEXOR\\Form1.cs",
               "RelativeDocumentMoniker": "Form1.cs",
@@ -55,7 +55,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 3,
               "Title": "Statements.cs",
               "DocumentMoniker": "F:\\LEXOR\\Statements.cs",
               "RelativeDocumentMoniker": "Statements.cs",
@@ -125,13 +125,13 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 1,
               "Title": "Lexer.cs",
               "DocumentMoniker": "F:\\LEXOR\\Lexer.cs",
               "RelativeDocumentMoniker": "Lexer.cs",
               "ToolTip": "F:\\LEXOR\\Lexer.cs",
               "RelativeToolTip": "Lexer.cs",
-              "ViewState": "AgIAAC8AAAAAAAAAAAAAwM0AAAA1AAAAAAAAAA==",
+              "ViewState": "AgIAAFsAAAAAAAAAAAAwwIEAAAAdAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-10-01T06:59:48.63Z",
               "EditorCaption": ""

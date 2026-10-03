@@ -27,16 +27,7 @@ namespace LEXOR
                 { "FLOAT", TokenType.Float },
                 { "CHAR", TokenType.Char },
                 { "BOOL", TokenType.Bool },
-                { "IF", TokenType.If },
-                { "ELSE", TokenType.Else },
-                { "FOR", TokenType.For },
-                { "REPEAT", TokenType.Repeat },
-                { "WHEN", TokenType.When },
                 { "PRINT", TokenType.Print },
-                { "SCAN", TokenType.Scan },
-                { "AND", TokenType.And },
-                { "OR", TokenType.Or },
-                { "NOT", TokenType.Not },
             };
 
         public Lexer(string source)
@@ -71,14 +62,14 @@ namespace LEXOR
                     _line++;
                     break;
 
-                case '+': AddToken(TokenType.Plus); break;
                 case ':': AddToken(TokenType.Colon); break;
                 case '&': AddToken(TokenType.Ampersand); break;
                 case ',': AddToken(TokenType.Comma); break;
                 case '$': AddToken(TokenType.Dollar); break;
+                case '=': AddToken(TokenType.Assign); break;
                 case '[': ScanEscape(); break;
 
-                // PRINT or modulo
+                // %% starts a comment that runs to the end of the line
                 case '%':
                     if (Match('%'))
                     {
@@ -86,12 +77,8 @@ namespace LEXOR
                     }
                     else
                     {
-                        AddToken(TokenType.Percent);
+                        AddToken(TokenType.Unknown);
                     }
-                    break;
-
-                case '=':
-                    AddToken(Match('=') ? TokenType.Equal : TokenType.Assign);
                     break;
 
                 default:

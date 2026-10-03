@@ -23,43 +23,15 @@ namespace LEXOR
         Char,           // CHAR
         Bool,           // BOOL
 
-        // Control flow
-        If,             // IF
-        Else,           // ELSE
-        For,            // FOR
-        Repeat,         // REPEAT
-        When,           // WHEN   (as in REPEAT WHEN)
-
         // I/O
         Print,          // PRINT
-        Scan,           // SCAN
-
-        // Logical operators in word form (operate on BOOL expressions)
-        And,            // AND
-        Or,             // OR
-        Not,            // NOT
-
-        // Arithmetic
-        Plus,           // +
-        Minus,          // -
-        Star,           // *
-        Slash,          // /
-        Percent,        // %
 
         // Assignment
         Assign,         // =   (chained assignment allowed: x=y=4)
 
-        // Comparison / relational
-        Equal,          // ==
-        NotEqual,       // <>
-        Less,           // <
-        Greater,        // >
-        LessEqual,      // <=
-        GreaterEqual,   // >=
-
         // Punctuations
-        Comma,          // ,   (DECLARE lists, SCAN lists, FOR header)
-        Colon,          // :   (after PRINT / SCAN)
+        Comma,          // ,   (DECLARE lists)
+        Colon,          // :   (after PRINT)
         Ampersand,      // &   (concatenator)
         Dollar,         // $   (newline / carriage return)
         Escape,          // [#] [[] []]  — escape code; lexeme holds the unwrapped char
