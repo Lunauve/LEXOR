@@ -1,6 +1,3 @@
-// Nullable scoped to this file only (see CLAUDE.md conventions), so runtime
-// values typed `object?` (null = "declared but never given a value") are
-// meaningful without flooding the WinForms code with warnings.
 #nullable enable
 
 using System;
@@ -10,10 +7,6 @@ using System.IO;
 
 namespace LEXOR
 {
-    // Thrown when a program that PARSED fine does something illegal while it
-    // runs: an undeclared variable, a type mismatch, division by zero, INT
-    // overflow. Like ParseException it carries a Token so the message names the
-    // source line, and it stops the program at the first error.
     public sealed class RuntimeException : Exception
     {
         public Token Token { get; }

@@ -1,4 +1,3 @@
-// Nullable scoped to this file only (see CLAUDE.md conventions).
 #nullable enable
 
 using System;
