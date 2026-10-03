@@ -75,10 +75,6 @@ namespace LEXOR
             }
         }
 
-        // DECLARE <type> a, b=<expr>, ...
-        // Names are created left to right. Each initializer is evaluated BEFORE
-        // its own name exists, so `a=b, b=1` fails ('b' is not declared yet)
-        // while `a=10, b=a` works.
         private void ExecuteDeclaration(DeclarationStatement declaration)
         {
             TokenType dataType = declaration.DataType.Type;

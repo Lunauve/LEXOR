@@ -41,6 +41,7 @@
             // component_code_editor
             // 
             this.component_code_editor.AcceptsTab = true;
+            this.component_code_editor.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.component_code_editor.Location = new System.Drawing.Point(17, 19);
             this.component_code_editor.Name = "component_code_editor";
             this.component_code_editor.Size = new System.Drawing.Size(394, 530);
@@ -50,6 +51,7 @@
             // component_console
             // 
             this.component_console.BackColor = System.Drawing.SystemColors.WindowText;
+            this.component_console.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.component_console.ForeColor = System.Drawing.Color.White;
             this.component_console.Location = new System.Drawing.Point(423, 20);
             this.component_console.Name = "component_console";
@@ -61,10 +63,11 @@
             // component_error_log
             // 
             this.component_error_log.BackColor = System.Drawing.SystemColors.WindowText;
+            this.component_error_log.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.component_error_log.HideSelection = false;
             this.component_error_log.Location = new System.Drawing.Point(423, 268);
             this.component_error_log.Name = "component_error_log";
-            this.component_error_log.Size = new System.Drawing.Size(472, 310);
+            this.component_error_log.Size = new System.Drawing.Size(898, 310);
             this.component_error_log.TabIndex = 2;
             this.component_error_log.UseCompatibleStateImageBehavior = false;
             this.component_error_log.View = System.Windows.Forms.View.Details;
@@ -103,7 +106,7 @@
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(911, 583);
+            this.ClientSize = new System.Drawing.Size(1333, 583);
             this.Controls.Add(this.component_box_tree);
             this.Controls.Add(this.component_button_RUN);
             this.Controls.Add(this.component_error_log);
