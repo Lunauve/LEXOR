@@ -1,5 +1,3 @@
-// Opt into nullable reference types for this file (like Token.cs and Lexer.cs),
-// scoped so the older WinForms code doesn't get flooded with warnings.
 #nullable enable
 
 using System;
@@ -7,10 +5,6 @@ using System.Collections.Generic;
 
 namespace LEXOR
 {
-    // Thrown when the token stream doesn't fit the grammar. Carries the offending
-    // Token so the message can name the line it happened on. The parser stops at
-    // the FIRST error (no resynchronizing to collect several) — simple, and good
-    // enough for a teaching interpreter whose output is a single console pane.
     public sealed class ParseException : Exception
     {
         public Token Token { get; }
@@ -22,19 +16,6 @@ namespace LEXOR
         }
     }
 
-    // The PARSER: the SECOND stage of the pipeline (lexer -> parser -> evaluator).
-    //
-    // Turns the lexer's flat List<Token> into a ScriptProgram AST by recursive
-    // descent: one method per grammar rule, each calling the rules beneath it.
-    //
-    // The grammar methods never index the token list directly. They go through the
-    // small set of cursor helpers below, which keeps every rule reading like the
-    // grammar it implements:
-    //   Check  — look at the next token without consuming it
-    //   Match  — consume the next token only if it's one we want (optional parts)
-    //   Consume — the next token MUST be this type, or it's a syntax error
-    //
-    // The cursor only ever moves forward; the parser never backtracks.
     public sealed class Parser
     {
         private readonly List<Token> _tokens;
@@ -45,15 +26,12 @@ namespace LEXOR
             _tokens = tokens;
         }
 
-        // ======================== Program structure ========================
-
         // Entry point. The whole program, top to bottom:
         //   SCRIPT AREA
         //   START SCRIPT
-        //     DECLARE ...      (zero or more, all of them first)
-        //     <statement> ...  (zero or more)
+        //     DECLARE ...
+        //     <statement>
         //   END SCRIPT
-        // Throws ParseException at the first syntax error.
         public ScriptProgram Parse()
         {
             ConsumeKeywordPair(TokenType.Script, TokenType.Area, "SCRIPT AREA");
@@ -61,17 +39,12 @@ namespace LEXOR
             ConsumeKeywordPair(TokenType.Start, TokenType.Script, "START SCRIPT");
             ConsumeEndOfLine("'START SCRIPT'");
 
-            // Declarations-first falls out of the structure: this loop eats every
-            // leading DECLARE, and once it stops, ParseStatement refuses any
-            // DECLARE that shows up later.
             var declarations = new List<DeclarationStatement>();
             while (Check(TokenType.Declare))
             {
                 declarations.Add(ParseDeclaration());
             }
 
-            // `&& !IsAtEnd()` is the EOF loop trap guard: Check is false at
-            // EndOfFile, so without it a missing END SCRIPT would loop forever.
             var statements = new List<Statement>();
             while (!Check(TokenType.End) && !IsAtEnd())
             {
@@ -81,8 +54,7 @@ namespace LEXOR
             ConsumeKeywordPair(TokenType.End, TokenType.Script, "END SCRIPT");
             ConsumeEndOfLine("'END SCRIPT'");
 
-            // Nothing may follow END SCRIPT (comments and blank lines are already
-            // gone, so any token left here is real code outside the script).
+            // handle if anything comes after END SCRIPT
             if (!IsAtEnd())
             {
                 throw Error(Peek(), "Unexpected code after 'END SCRIPT'.");
@@ -92,7 +64,6 @@ namespace LEXOR
         }
 
         // DECLARE <type> <name>[=<expression>], <name>[=<expression>], ...
-        //   e.g. DECLARE INT x, y, z=5
         private DeclarationStatement ParseDeclaration()
         {
             Consume(TokenType.Declare, "Expected 'DECLARE'.");
@@ -116,10 +87,6 @@ namespace LEXOR
             return new DeclarationStatement(dataType, variables);
         }
 
-        // ======================== Statements ========================
-
-        // One executable line. Increment 1 has only two kinds: PRINT and
-        // assignment. (SCAN and control flow join in later increments.)
         private Statement ParseStatement()
         {
             if (Check(TokenType.Declare))
@@ -135,7 +102,6 @@ namespace LEXOR
             return ParseExpressionStatement();
         }
 
-        // PRINT: <expression>   (the PRINT token is already consumed)
         private Statement ParsePrintStatement()
         {
             Consume(TokenType.Colon, "Expected ':' after 'PRINT'.");
@@ -144,9 +110,6 @@ namespace LEXOR
             return new PrintStatement(value);
         }
 
-        // An assignment line, e.g. `x=y=4`. Parsed as a full expression, but only
-        // an assignment is a valid statement on its own — a bare `x + 1` line
-        // would compute a value and throw it away, so it's rejected here.
         private Statement ParseExpressionStatement()
         {
             Token start = Peek();
@@ -169,17 +132,10 @@ namespace LEXOR
         //
         //   ParseAssignment      =               (right-associative)
         //   ParseConcatenation   &
-        //   ParseOr              OR
-        //   ParseAnd             AND
-        //   ParseNot             NOT             (prefix)
-        //   ParseComparison      > < >= <= == <>
-        //   ParseAdditive        + -
-        //   ParseMultiplicative  * / %
-        //   ParseUnary           + -             (prefix)
         //   ParsePrimary         literals, variables, ( ), $, [escape]
         //
-        // The binary levels loop (`while (Match(...))`) so that operators of
-        // equal precedence group left to right: a - b - c is (a - b) - c.
+        // Concatenation loops (`while (Match(...))`) so that a & b & c groups
+        // left to right: (a & b) & c.
 
         private Expression ParseExpression() => ParseAssignment();
 
@@ -207,120 +163,18 @@ namespace LEXOR
             return target;
         }
 
-        // `&` is the loosest real operator, so `"sum: " & a + b` concatenates
-        // the finished sum rather than gluing "sum: " to a first.
         private Expression ParseConcatenation()
         {
-            Expression expression = ParseOr();
+            Expression expression = ParsePrimary();
 
             while (Match(TokenType.Ampersand))
             {
                 Token operatorToken = Previous();
-                Expression right = ParseOr();
+                Expression right = ParsePrimary();
                 expression = new ConcatenationExpression(expression, operatorToken, right);
             }
 
             return expression;
-        }
-
-        private Expression ParseOr()
-        {
-            Expression expression = ParseAnd();
-
-            while (Match(TokenType.Or))
-            {
-                Token operatorToken = Previous();
-                Expression right = ParseAnd();
-                expression = new LogicalExpression(expression, operatorToken, right);
-            }
-
-            return expression;
-        }
-
-        private Expression ParseAnd()
-        {
-            Expression expression = ParseNot();
-
-            while (Match(TokenType.And))
-            {
-                Token operatorToken = Previous();
-                Expression right = ParseNot();
-                expression = new LogicalExpression(expression, operatorToken, right);
-            }
-
-            return expression;
-        }
-
-        // NOT sits above comparison, so `NOT a < b` means `NOT (a < b)`.
-        // Recursing allows `NOT NOT x`.
-        private Expression ParseNot()
-        {
-            if (Match(TokenType.Not))
-            {
-                Token operatorToken = Previous();
-                Expression operand = ParseNot();
-                return new UnaryExpression(operatorToken, operand);
-            }
-
-            return ParseComparison();
-        }
-
-        // All six relational operators share one level.
-        private Expression ParseComparison()
-        {
-            Expression expression = ParseAdditive();
-
-            while (Match(TokenType.Greater, TokenType.Less,
-                         TokenType.GreaterEqual, TokenType.LessEqual,
-                         TokenType.Equal, TokenType.NotEqual))
-            {
-                Token operatorToken = Previous();
-                Expression right = ParseAdditive();
-                expression = new BinaryExpression(expression, operatorToken, right);
-            }
-
-            return expression;
-        }
-
-        private Expression ParseAdditive()
-        {
-            Expression expression = ParseMultiplicative();
-
-            while (Match(TokenType.Plus, TokenType.Minus))
-            {
-                Token operatorToken = Previous();
-                Expression right = ParseMultiplicative();
-                expression = new BinaryExpression(expression, operatorToken, right);
-            }
-
-            return expression;
-        }
-
-        private Expression ParseMultiplicative()
-        {
-            Expression expression = ParseUnary();
-
-            while (Match(TokenType.Star, TokenType.Slash, TokenType.Percent))
-            {
-                Token operatorToken = Previous();
-                Expression right = ParseUnary();
-                expression = new BinaryExpression(expression, operatorToken, right);
-            }
-
-            return expression;
-        }
-
-        // Prefix + / -, e.g. the `-1` in `* -1`. Recursing allows `- -x`.
-        private Expression ParseUnary()
-        {
-            if (Match(TokenType.Plus, TokenType.Minus))
-            {
-                Token operatorToken = Previous();
-                Expression operand = ParseUnary();
-                return new UnaryExpression(operatorToken, operand);
-            }
-
-            return ParsePrimary();
         }
 
         // The atoms of an expression.
@@ -446,18 +300,14 @@ namespace LEXOR
             Consume(TokenType.EndOfLine, $"Expected end of line after {afterWhat}.");
         }
 
-        // The lexer emits two-word keyword phrases (SCRIPT AREA, START SCRIPT,
-        // END SCRIPT, and later START IF, END FOR, ...) as TWO tokens; the parser
-        // stitches them back together here. Both halves report the whole phrase
-        // so the error reads "Expected START SCRIPT", not just "Expected SCRIPT".
+        // consume SCRIPT AREA, START SCRIPT, END SCRIPT
         private void ConsumeKeywordPair(TokenType first, TokenType second, string phrase)
         {
             Consume(first, $"Expected '{phrase}'.");
             Consume(second, $"Expected '{phrase}'.");
         }
 
-        // Builds (but doesn't throw) the exception, so call sites read
-        // `throw Error(...)` and the compiler knows control flow ends there.
+        // throw error
         private static ParseException Error(Token token, string message)
         {
             return new ParseException(token, message);
