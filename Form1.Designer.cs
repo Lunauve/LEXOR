@@ -62,9 +62,9 @@
             // 
             this.component_error_log.BackColor = System.Drawing.SystemColors.WindowText;
             this.component_error_log.HideSelection = false;
-            this.component_error_log.Location = new System.Drawing.Point(423, 294);
+            this.component_error_log.Location = new System.Drawing.Point(423, 268);
             this.component_error_log.Name = "component_error_log";
-            this.component_error_log.Size = new System.Drawing.Size(472, 284);
+            this.component_error_log.Size = new System.Drawing.Size(472, 310);
             this.component_error_log.TabIndex = 2;
             this.component_error_log.UseCompatibleStateImageBehavior = false;
             this.component_error_log.View = System.Windows.Forms.View.Details;
@@ -75,6 +75,7 @@
             this.component_scan_text.Name = "component_scan_text";
             this.component_scan_text.Size = new System.Drawing.Size(474, 20);
             this.component_scan_text.TabIndex = 3;
+            this.component_scan_text.Visible = false;
             // 
             // component_button_RUN
             // 
@@ -96,18 +97,19 @@
             this.component_box_tree.Size = new System.Drawing.Size(880, 319);
             this.component_box_tree.TabIndex = 5;
             this.component_box_tree.Text = "";
+            this.component_box_tree.Visible = false;
             // 
             // Form1
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(911, 906);
+            this.ClientSize = new System.Drawing.Size(911, 583);
             this.Controls.Add(this.component_box_tree);
             this.Controls.Add(this.component_button_RUN);
-            this.Controls.Add(this.component_scan_text);
             this.Controls.Add(this.component_error_log);
             this.Controls.Add(this.component_console);
             this.Controls.Add(this.component_code_editor);
+            this.Controls.Add(this.component_scan_text);
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Name = "Form1";
             this.Text = "LEXOR Interpreter - TAN";

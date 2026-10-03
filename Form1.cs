@@ -12,7 +12,7 @@ namespace LEXOR
         {
             InitializeComponent();
 
-            // AST for debugging
+            //AST for debugging
             component_box_tree.Font = new Font("Consolas", 9.75F);
             component_box_tree.WordWrap = false;
             component_error_log.ForeColor = Color.White;
@@ -43,7 +43,7 @@ namespace LEXOR
                 Parser parser = new Parser(tokens);
                 program = parser.Parse();
 
-                // for debugging only
+                //for debugging only
                 //component_box_tree.Text = AstPrinter.Print(program);
             }
             catch (ParseException exception)

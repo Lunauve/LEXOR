@@ -7,24 +7,24 @@
       "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\interpreter.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:interpreter.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\parser.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:parser.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|F:\\LEXOR\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
+      "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
     },
     {
       "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\statements.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:statements.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|F:\\LEXOR\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
-      "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\lexer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:lexer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\parser.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:parser.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\interpreter.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:interpreter.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\expressions.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -48,27 +48,27 @@
               "RelativeDocumentMoniker": "Form1.cs",
               "ToolTip": "F:\\LEXOR\\Form1.cs",
               "RelativeToolTip": "Form1.cs",
-              "ViewState": "AgIAAB0AAAAAAAAAAAAwwD0AAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAABAAAAAAAAAAAAAgwCEAAAAfAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-10-02T15:55:26.875Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 2,
               "Title": "Statements.cs",
               "DocumentMoniker": "F:\\LEXOR\\Statements.cs",
               "RelativeDocumentMoniker": "Statements.cs",
               "ToolTip": "F:\\LEXOR\\Statements.cs",
               "RelativeToolTip": "Statements.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAqwA4AAAAZAAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAqwAoAAAAEAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-10-03T02:15:19.637Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 4,
+              "DocumentIndex": 1,
               "Title": "Form1.cs [Design]",
               "DocumentMoniker": "F:\\LEXOR\\Form1.cs",
               "RelativeDocumentMoniker": "Form1.cs",
@@ -82,17 +82,17 @@
         },
         {
           "DockedWidth": 59,
-          "SelectedChildIndex": 0,
+          "SelectedChildIndex": 3,
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 5,
               "Title": "Interpreter.cs",
               "DocumentMoniker": "F:\\LEXOR\\Interpreter.cs",
               "RelativeDocumentMoniker": "Interpreter.cs",
               "ToolTip": "F:\\LEXOR\\Interpreter.cs",
               "RelativeToolTip": "Interpreter.cs",
-              "ViewState": "AgIAAGwAAAAAAAAAAAAQwI8AAAAiAAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAADAAAAANAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-10-03T01:02:19.332Z",
               "EditorCaption": ""
@@ -112,7 +112,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 4,
               "Title": "Parser.cs",
               "DocumentMoniker": "F:\\LEXOR\\Parser.cs",
               "RelativeDocumentMoniker": "Parser.cs",
@@ -125,13 +125,13 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 5,
+              "DocumentIndex": 3,
               "Title": "Lexer.cs",
               "DocumentMoniker": "F:\\LEXOR\\Lexer.cs",
               "RelativeDocumentMoniker": "Lexer.cs",
               "ToolTip": "F:\\LEXOR\\Lexer.cs",
               "RelativeToolTip": "Lexer.cs",
-              "ViewState": "AgIAALAAAAAAAAAAAADwv80AAAA1AAAAAAAAAA==",
+              "ViewState": "AgIAAC8AAAAAAAAAAAAAwM0AAAA1AAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-10-01T06:59:48.63Z",
               "EditorCaption": ""
