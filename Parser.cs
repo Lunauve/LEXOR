@@ -165,8 +165,7 @@ namespace LEXOR
             if (Match(TokenType.IntLiteral, TokenType.FloatLiteral,
                       TokenType.CharLiteral, TokenType.StringLiteral))
             {
-                // The lexer leaves Literal null on an INT literal that doesn't
-                // fit in 4 bytes (it can't report errors itself).
+                // any int assignment that is bigger than 4bytes has a null Flag
                 if (Previous().Literal == null)
                 {
                     throw Error(Previous(), $"INT literal {Previous().Lexeme} is out of range.");
@@ -179,14 +178,13 @@ namespace LEXOR
                 return new VariableExpression(Previous());
             }
 
-            // `$` and escape codes are fixed text at runtime, so they are lowered
-            // straight to string literals here. The lexer already unwrapped the
-            // escape's brackets, so its lexeme IS the character ([#] -> "#").
+            // dollar signifies new line
             if (Match(TokenType.Dollar))
             {
                 return new LiteralExpression("\n");
             }
 
+            // [] will escape the reserved characters (eg, [, ], (, ), etc)
             if (Match(TokenType.Escape))
             {
                 return new LiteralExpression(Previous().Lexeme);
@@ -195,8 +193,6 @@ namespace LEXOR
             throw Error(Peek(), DescribeUnexpected(Peek()));
         }
 
-        // Message for a token that can't start an expression. EndOfLine has no
-        // printable lexeme, so it gets its own wording.
         private static string DescribeUnexpected(Token token)
         {
             if (token.Type == TokenType.EndOfLine || token.Type == TokenType.EndOfFile)
@@ -206,42 +202,26 @@ namespace LEXOR
             return $"Expected an expression, but found '{token.Lexeme}'.";
         }
 
-        // ======================== Cursor primitives ========================
-
-        // The next token, not yet consumed. Safe at the end: the lexer always
-        // finishes the list with EndOfFile, and Advance never moves past it.
+        // cursor for parser
         private Token Peek() => _tokens[_current];
 
-        // The token most recently consumed. Used right after a successful Match to
-        // recover WHICH operator matched (e.g. + vs -) for the AST node.
         private Token Previous() => _tokens[_current - 1];
 
         private bool IsAtEnd() => Peek().Type == TokenType.EndOfFile;
 
-        // Consumes and returns the next token. Stops on EndOfFile rather than
-        // walking off the end of the list, so Peek() always stays valid.
         private Token Advance()
         {
             if (!IsAtEnd()) _current++;
             return Previous();
         }
 
-        // ======================== Decision helpers ========================
-
-        // "Is the next token this type?" — looks without consuming. Always false at
-        // EndOfFile. Careful: that means `while (!Check(End))` would be TRUE forever
-        // at EndOfFile, so such loops must be written
-        // `while (!Check(End) && !IsAtEnd())` (then Consume reports the missing END).
+        // decision helpers
         private bool Check(TokenType type)
         {
             if (IsAtEnd()) return false;
             return Peek().Type == type;
         }
 
-        // "If the next token is any of these, consume it and say yes." For
-        // OPTIONAL grammar pieces and choices: the `=5` in `z=5`, the `, y` in a
-        // DECLARE list, or which of `+`/`-` comes next. On a miss nothing is
-        // consumed, so the caller is free to try something else.
         private bool Match(params TokenType[] types)
         {
             foreach (TokenType type in types)
@@ -255,21 +235,13 @@ namespace LEXOR
             return false;
         }
 
-        // "The next token MUST be this type." For REQUIRED grammar pieces, e.g. the
-        // `:` after PRINT. Returns the consumed token (handy for identifiers) or
-        // throws a ParseException pointing at whatever was there instead.
         private Token Consume(TokenType type, string message)
         {
             if (Check(type)) return Advance();
             throw Error(Peek(), message);
         }
 
-        // ======================== LEXOR-specific helpers ========================
-
-        // LEXOR is "one statement per line": every statement ends with the
-        // EndOfLine token the lexer emits. Requiring it here is what rejects two
-        // statements jammed on one line. Blank and comment-only lines already
-        // collapse in the lexer, so there is never a run of EndOfLines to skip.
+        // consume line end
         private void ConsumeEndOfLine(string afterWhat)
         {
             Consume(TokenType.EndOfLine, $"Expected end of line after {afterWhat}.");
