@@ -153,9 +153,6 @@ namespace LEXOR
                 case AssignmentExpression assignment:
                     return EvaluateAssignment(assignment);
 
-                case GroupingExpression grouping:
-                    return Evaluate(grouping.Inner);
-
                 case ConcatenationExpression concatenation:
                     return Stringify(Evaluate(concatenation.Left)) + Stringify(Evaluate(concatenation.Right));
 

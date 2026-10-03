@@ -74,6 +74,9 @@ namespace LEXOR
                 case '+': AddToken(TokenType.Plus); break;
                 case ':': AddToken(TokenType.Colon); break;
                 case '&': AddToken(TokenType.Ampersand); break;
+                case ',': AddToken(TokenType.Comma); break;
+                case '$': AddToken(TokenType.Dollar); break;
+                case '[': ScanEscape(); break;
 
                 // PRINT or modulo
                 case '%':

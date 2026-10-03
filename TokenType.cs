@@ -46,10 +46,6 @@ namespace LEXOR
         Slash,          // /
         Percent,        // %
 
-        // Grouping
-        LeftParen,      // (
-        RightParen,     // )
-
         // Assignment
         Assign,         // =   (chained assignment allowed: x=y=4)
 

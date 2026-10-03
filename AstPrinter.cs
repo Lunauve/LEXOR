@@ -148,30 +148,11 @@ namespace LEXOR
                     break;
                 }
 
-                case UnaryExpression unary:
-                {
-                    string childIndent = WriteLine(output, indent, isLast, $"Unary {unary.Operator.Lexeme}");
-                    WriteExpression(output, childIndent, true, unary.Operand);
-                    break;
-                }
-
-                case BinaryExpression binary:
-                    WriteInfix(output, indent, isLast, "Binary", binary.Operator, binary.Left, binary.Right);
-                    break;
-
-                case LogicalExpression logical:
-                    WriteInfix(output, indent, isLast, "Logical", logical.Operator, logical.Left, logical.Right);
-                    break;
-
                 case ConcatenationExpression concatenation:
-                    WriteInfix(output, indent, isLast, "Concatenation", concatenation.Operator,
-                        concatenation.Left, concatenation.Right);
-                    break;
-
-                case GroupingExpression grouping:
                 {
-                    string childIndent = WriteLine(output, indent, isLast, "Grouping ( )");
-                    WriteExpression(output, childIndent, true, grouping.Inner);
+                    string childIndent = WriteLine(output, indent, isLast, $"Concatenation {concatenation.Operator.Lexeme}");
+                    WriteExpression(output, childIndent, false, concatenation.Left);
+                    WriteExpression(output, childIndent, true, concatenation.Right);
                     break;
                 }
 
@@ -179,17 +160,6 @@ namespace LEXOR
                     WriteLine(output, indent, isLast, $"<unknown expression {expression.GetType().Name}>");
                     break;
             }
-        }
-
-        // Binary, Logical, and Concatenation all share the same shape: an
-        // operator label with a left and a right child.
-        private static void WriteInfix(
-            StringBuilder output, string indent, bool isLast, string kind,
-            Token operatorToken, Expression left, Expression right)
-        {
-            string childIndent = WriteLine(output, indent, isLast, $"{kind} {operatorToken.Lexeme}");
-            WriteExpression(output, childIndent, false, left);
-            WriteExpression(output, childIndent, true, right);
         }
 
         // Shows a literal's value together with its runtime type, so INT 5,

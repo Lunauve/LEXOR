@@ -124,26 +124,8 @@ namespace LEXOR
             return new ExpressionStatement(expression);
         }
 
-        // ======================== Expressions ========================
-        //
-        // One method per precedence level, loosest first. Each level parses its
-        // operands by calling the NEXT (tighter) level, so tighter operators end
-        // up deeper in the tree and get evaluated first:
-        //
-        //   ParseAssignment      =               (right-associative)
-        //   ParseConcatenation   &
-        //   ParsePrimary         literals, variables, ( ), $, [escape]
-        //
-        // Concatenation loops (`while (Match(...))`) so that a & b & c groups
-        // left to right: (a & b) & c.
-
         private Expression ParseExpression() => ParseAssignment();
 
-        // Assignment is an expression so chained assignment nests naturally.
-        // There is no lookahead: parse the left side as an ordinary expression,
-        // and only when an `=` follows check that the left side was a plain
-        // variable. Recursing (instead of looping) makes it right-associative:
-        //   x = y = 4   ->   x = (y = 4)
         private Expression ParseAssignment()
         {
             Expression target = ParseConcatenation();
@@ -208,13 +190,6 @@ namespace LEXOR
             if (Match(TokenType.Escape))
             {
                 return new LiteralExpression(Previous().Lexeme);
-            }
-
-            if (Match(TokenType.LeftParen))
-            {
-                Expression inner = ParseExpression();
-                Consume(TokenType.RightParen, "Expected ')' after expression.");
-                return new GroupingExpression(inner);
             }
 
             throw Error(Peek(), DescribeUnexpected(Peek()));
