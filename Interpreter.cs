@@ -17,34 +17,8 @@ namespace LEXOR
             Token = token;
         }
     }
-
-    // The INTERPRETER: the THIRD and final stage of the pipeline
-    // (lexer -> parser -> interpreter).
-    //
-    // Walks the ScriptProgram AST and runs it. Like AstPrinter it dispatches on
-    // the record types with C# 9 `switch` pattern matching (no visitor
-    // interface, by choice).
-    //
-    // RUNTIME VALUES are plain C# objects, one CLR type per LEXOR type:
-    //   INT   -> int     (4 bytes)
-    //   FLOAT -> float   (4 bytes)
-    //   CHAR  -> char
-    //   BOOL  -> bool    (printed as TRUE / FALSE)
-    //   text  -> string  (string literals, `$`, escapes, and `&` results; no
-    //                     variable can hold one, but they flow through PRINT)
-    //
-    // LEXOR writes BOOL values as the strings "TRUE" / "FALSE". Those strings
-    // become real bools when stored in a BOOL variable.
-    //
-    // Output goes to a TextWriter rather than straight to the GUI, so the
-    // interpreter knows nothing about WinForms and anything printed before a
-    // runtime error is already written when the error is thrown.
     public sealed class Interpreter
     {
-        // A declared variable: its fixed type (the Int/Float/Char/Bool keyword
-        // token type from its DECLARE) and its current value. Value is null until
-        // the variable is first given one. A class, not a record, because unlike
-        // the AST this is runtime state that changes on every assignment.
         private sealed class Variable
         {
             public TokenType DataType { get; }
@@ -59,8 +33,6 @@ namespace LEXOR
 
         private readonly TextWriter _output;
 
-        // Every variable in the program, by case-sensitive name. LEXOR has a
-        // single flat scope: all declarations sit at the top of the script.
         private readonly Dictionary<string, Variable> _variables =
             new Dictionary<string, Variable>(StringComparer.Ordinal);
 
@@ -69,9 +41,6 @@ namespace LEXOR
             _output = output;
         }
 
-        // Entry point. Runs the declarations in order, then the statements in
-        // order. Throws RuntimeException at the first runtime error; whatever was
-        // printed up to that point has already gone to the output writer.
         public void Execute(ScriptProgram program)
         {
             foreach (DeclarationStatement declaration in program.Declarations)
@@ -85,8 +54,6 @@ namespace LEXOR
             }
         }
 
-        // ======================== Statements ========================
-
         private void ExecuteStatement(Statement statement)
         {
             switch (statement)
@@ -96,13 +63,10 @@ namespace LEXOR
                     break;
 
                 case ExpressionStatement expressionStatement:
-                    // Always an assignment (the parser rejects anything else); the
-                    // value it produces is only needed inside chains, so drop it.
                     Evaluate(expressionStatement.Expression);
                     break;
 
                 case PrintStatement print:
-                    // PRINT adds no newline of its own; only `$` breaks a line.
                     _output.Write(Stringify(Evaluate(print.Value)));
                     break;
 
@@ -136,15 +100,12 @@ namespace LEXOR
             }
         }
 
-        // ======================== Expressions ========================
 
         private object Evaluate(Expression expression)
         {
             switch (expression)
             {
                 case LiteralExpression literal:
-                    // The parser only builds literals from literal tokens, `$`, and
-                    // escapes, so Value is never null.
                     return literal.Value!;
 
                 case VariableExpression variable:
@@ -171,10 +132,6 @@ namespace LEXOR
             return variable.Value;
         }
 
-        // Stores the value and returns what was STORED (after conversion), so in
-        // `x = y = 4` the outer assignment receives y's value. The right side is
-        // evaluated first, so in `x = c = 'a'` the CHAR assignment to c succeeds
-        // before the INT assignment to x fails.
         private object EvaluateAssignment(AssignmentExpression assignment)
         {
             object value = Evaluate(assignment.Value);
@@ -184,14 +141,6 @@ namespace LEXOR
             return stored;
         }
 
-        // ======================== Types and conversion ========================
-
-        // Checks a value against a variable's declared type before it is stored,
-        // and converts it where LEXOR allows:
-        //   INT   <- INT only (a FLOAT is NOT silently truncated)
-        //   FLOAT <- FLOAT, or INT (widened)
-        //   CHAR  <- CHAR only
-        //   BOOL  <- BOOL, or exactly the string "TRUE" / "FALSE" (case-sensitive)
         private object ConvertForAssignment(TokenType dataType, object value, Token name)
         {
             switch (dataType)
@@ -223,7 +172,6 @@ namespace LEXOR
                 $"cannot assign {DescribeType(value)} to {DataTypeName(dataType)} variable '{name.Lexeme}'.");
         }
 
-        // A BOOL, or one of the two strings LEXOR uses to write a BOOL literal.
         private static bool TryGetBool(object value, out bool result)
         {
             switch (value)
@@ -243,8 +191,6 @@ namespace LEXOR
             }
         }
 
-        // How a value's type is named in error messages: the LEXOR type name, or
-        // "a string" for text (LEXOR has no string type to name).
         private static string DescribeType(object value)
         {
             switch (value)
@@ -268,10 +214,6 @@ namespace LEXOR
             }
         }
 
-        // The text form of a value, used by PRINT and `&`. Numbers use the
-        // invariant culture so a FLOAT always prints with '.', whatever the
-        // machine's regional settings (3.5, not 3,5). A whole-valued FLOAT
-        // prints without a decimal part (3.0 -> "3"), C#'s default.
         private static string Stringify(object value)
         {
             switch (value)
@@ -283,8 +225,7 @@ namespace LEXOR
             }
         }
 
-        // ======================== Helpers ========================
-
+        // helper lokking up variable with its value
         private Variable LookUp(Token name)
         {
             if (!_variables.TryGetValue(name.Lexeme, out Variable? variable))
@@ -294,8 +235,6 @@ namespace LEXOR
             return variable;
         }
 
-        // Builds (but doesn't throw) the exception, so call sites read
-        // `throw Error(...)`, matching Parser.Error.
         private static RuntimeException Error(Token token, string message)
         {
             return new RuntimeException(token, message);
