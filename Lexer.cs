@@ -67,6 +67,8 @@ namespace LEXOR
                 case ',': AddToken(TokenType.Comma); break;
                 case '$': AddToken(TokenType.Dollar); break;
                 case '=': AddToken(TokenType.Assign); break;
+                case '+': AddToken(TokenType.Plus); break;
+                case '-': AddToken(TokenType.Minus); break;
                 case '[': ScanEscape(); break;
 
                 // %% starts a comment that runs to the end of the line

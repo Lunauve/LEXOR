@@ -10,5 +10,7 @@ namespace LEXOR
 
     public sealed record AssignmentExpression(Token Name, Expression Value) : Expression;
 
+    public sealed record UnaryExpression(Token Operator, Expression Operand) : Expression;
+
     public sealed record ConcatenationExpression(Expression Left, Token Operator, Expression Right) : Expression;
 }

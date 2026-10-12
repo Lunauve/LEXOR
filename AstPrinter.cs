@@ -148,6 +148,13 @@ namespace LEXOR
                     break;
                 }
 
+                case UnaryExpression unary:
+                {
+                    string childIndent = WriteLine(output, indent, isLast, $"Unary {unary.Operator.Lexeme}");
+                    WriteExpression(output, childIndent, true, unary.Operand);
+                    break;
+                }
+
                 case ConcatenationExpression concatenation:
                 {
                     string childIndent = WriteLine(output, indent, isLast, $"Concatenation {concatenation.Operator.Lexeme}");

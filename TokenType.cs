@@ -29,6 +29,10 @@ namespace LEXOR
         // Assignment
         Assign,         // =   (chained assignment allowed: x=y=4)
 
+        // Arithmetic
+        Plus,           // +
+        Minus,          // -
+
         // Punctuations
         Comma,          // ,   (DECLARE lists)
         Colon,          // :   (after PRINT)

@@ -147,16 +147,28 @@ namespace LEXOR
 
         private Expression ParseConcatenation()
         {
-            Expression expression = ParsePrimary();
+            Expression expression = ParseUnary();
 
             while (Match(TokenType.Ampersand))
             {
                 Token operatorToken = Previous();
-                Expression right = ParsePrimary();
+                Expression right = ParseUnary();
                 expression = new ConcatenationExpression(expression, operatorToken, right);
             }
 
             return expression;
+        }
+
+        private Expression ParseUnary()
+        {
+            if (Match(TokenType.Plus, TokenType.Minus))
+            {
+                Token unaryOperator = Previous();
+                Expression operand = ParseUnary();
+                return new UnaryExpression(unaryOperator, operand);
+            }
+
+            return ParsePrimary();
         }
 
         // The atoms of an expression.
