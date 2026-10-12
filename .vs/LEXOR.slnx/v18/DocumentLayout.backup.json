@@ -29,7 +29,7 @@
       "VerticalTabListWidth": 256,
       "DocumentGroups": [
         {
-          "DockedWidth": 98,
+          "DockedWidth": 65,
           "SelectedChildIndex": 1,
           "Children": [
             {
@@ -38,9 +38,9 @@
               "Title": "Form1.cs",
               "DocumentMoniker": "F:\\LEXOR\\Form1.cs",
               "RelativeDocumentMoniker": "Form1.cs",
-              "ToolTip": "F:\\LEXOR\\Form1.cs*",
-              "RelativeToolTip": "Form1.cs*",
-              "ViewState": "AgIAABcAAAAAAAAAAAAywD4AAAANAAAAAAAAAA==",
+              "ToolTip": "F:\\LEXOR\\Form1.cs",
+              "RelativeToolTip": "Form1.cs",
+              "ViewState": "AgIAABYAAAAAAAAAAAAgwEMAAAANAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-10-02T15:55:26.875Z",
               "EditorCaption": ""
@@ -51,8 +51,8 @@
               "Title": "Form1.cs [Design]",
               "DocumentMoniker": "F:\\LEXOR\\Form1.cs",
               "RelativeDocumentMoniker": "Form1.cs",
-              "ToolTip": "F:\\LEXOR\\Form1.cs [Design]*",
-              "RelativeToolTip": "Form1.cs [Design]*",
+              "ToolTip": "F:\\LEXOR\\Form1.cs [Design]",
+              "RelativeToolTip": "Form1.cs [Design]",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-10-01T06:59:48.618Z",
               "EditorCaption": " [Design]"
@@ -60,7 +60,7 @@
           ]
         },
         {
-          "DockedWidth": 20,
+          "DockedWidth": 53,
           "SelectedChildIndex": 0,
           "Children": [
             {

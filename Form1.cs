@@ -31,7 +31,7 @@ namespace LEXOR
         private void component_button_RUN_Click(object sender, EventArgs e)
         {
             string source = component_code_editor.Text;
-            string parsedNoError = "No error. \n";
+            string parsedNoError = "No error.";
 
             component_error_log.Items.Clear();
             component_console.Text = "".ToString();
@@ -64,10 +64,13 @@ namespace LEXOR
             }
             catch (RuntimeException exception)
             {
+                component_console.Text = output.ToString();
                 LogError("Runtime error", exception.Message);
+                return;
             }
 
-            component_console.Text = parsedNoError.ToString() + output.ToString();
+            component_console.Text = output.ToString();
+            LogError("OK", parsedNoError);
         }
     }
 }
