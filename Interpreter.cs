@@ -110,6 +110,9 @@ namespace LEXOR
                 case AssignmentExpression assignment:
                     return EvaluateAssignment(assignment);
 
+                case UnaryExpression unary:
+                    return EvaluateUnary(unary);
+
                 case ConcatenationExpression concatenation:
                     return Stringify(Evaluate(concatenation.Left)) + Stringify(Evaluate(concatenation.Right));
 
@@ -135,6 +138,34 @@ namespace LEXOR
             object stored = ConvertForAssignment(variable.DataType, value, assignment.Name);
             variable.Value = stored;
             return stored;
+        }
+
+        // + and - work on numbers only. Negating int.MinValue doesn't fit in an INT,
+        // so it's checked and reported as overflow.
+        private object EvaluateUnary(UnaryExpression unary)
+        {
+            object operand = Evaluate(unary.Operand);
+            bool isNegation = unary.Operator.Type == TokenType.Minus;
+
+            switch (operand)
+            {
+                case int integer:
+                    try
+                    {
+                        return isNegation ? checked(-integer) : integer;
+                    }
+                    catch (OverflowException)
+                    {
+                        throw Error(unary.Operator, "INT overflow.");
+                    }
+
+                case float number:
+                    return isNegation ? -number : number;
+
+                default:
+                    throw Error(unary.Operator,
+                        $"unary '{unary.Operator.Lexeme}' needs a number, not {DescribeType(operand)}.");
+            }
         }
 
         private object ConvertForAssignment(TokenType dataType, object value, Token name)
