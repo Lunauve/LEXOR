@@ -119,6 +119,9 @@ namespace LEXOR
                 case BinaryExpression binary:
                     return EvaluateBinary(binary);
 
+                case LogicalExpression logical:
+                    return EvaluateLogical(logical);
+
                 case GroupingExpression grouping:
                     return Evaluate(grouping.Inner);
 
@@ -147,10 +150,17 @@ namespace LEXOR
         }
 
         // + and - work on numbers only. Negating int.MinValue doesn't fit in an INT,
-        // so it's checked and reported as overflow.
+        // so it's checked and reported as overflow. NOT shares this node but
+        // works on BOOLs, so it goes to its own method first.
         private object EvaluateUnary(UnaryExpression unary)
         {
             object operand = Evaluate(unary.Operand);
+
+            if (unary.Operator.Type == TokenType.Not)
+            {
+                return EvaluateNot(unary.Operator, operand);
+            }
+
             bool isNegation = unary.Operator.Type == TokenType.Minus;
 
             switch (operand)
@@ -173,6 +183,45 @@ namespace LEXOR
                         $"unary '{unary.Operator.Lexeme}' needs a number, not {DescribeType(operand)}.");
             }
         }
+
+        // NOT flips a BOOL. A "TRUE"/"FALSE" string counts as a BOOL (TryGetBool),
+        // the same as when it's assigned to a BOOL variable.
+        private static object EvaluateNot(Token notOperator, object operand)
+        {
+            if (!TryGetBool(operand, out bool value))
+            {
+                throw Error(notOperator, $"'{notOperator.Lexeme}' needs a BOOL operand.");
+            }
+            return !value;
+        }
+
+        // AND / OR short-circuit: the left side is evaluated first, and if it
+        // already decides the answer (FALSE for AND, TRUE for OR) the right side
+        // is never evaluated. So FALSE AND x skips x completely, including any
+        // error x would have caused.
+        private object EvaluateLogical(LogicalExpression logical)
+        {
+            Token operatorToken = logical.Operator;
+
+            if (!TryGetBool(Evaluate(logical.Left), out bool left))
+            {
+                throw LogicalOperandError(operatorToken);
+            }
+
+            bool isAnd = operatorToken.Type == TokenType.And;
+            if (isAnd && !left) return false;
+            if (!isAnd && left) return true;
+
+            // The left side didn't decide it, so the answer is the right side.
+            if (!TryGetBool(Evaluate(logical.Right), out bool right))
+            {
+                throw LogicalOperandError(operatorToken);
+            }
+            return right;
+        }
+
+        private static RuntimeException LogicalOperandError(Token operatorToken) =>
+            Error(operatorToken, $"'{operatorToken.Lexeme}' needs BOOL operands.");
 
         // Comparisons go to Compare. Arithmetic works on numbers only: INT op INT
         // stays INT; if either side is a FLOAT the result is FLOAT. Left side is

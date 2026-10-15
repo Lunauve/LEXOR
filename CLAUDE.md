@@ -39,7 +39,7 @@ below.
 ## Current progress
 
 **Phase: rebuilding toward increment 2 (due 2026-10-17), one feature per
-commit, on branch `2026-1017`. Still open: AND/OR/NOT and `SCAN`.**
+commit, on branch `2026-1017`. Still open: `SCAN`.**
 
 On 2026-10-03 the full increment-1 build was cut back on purpose (commits
 `e5c4ec9` "dumbed down parser and interpreter" and `7d3d4fa` "removed stuffs
@@ -54,13 +54,12 @@ current increment lists.
   1. Can recognize the unary operator. **DONE** (unary `+`/`-` in lexer, parser,
      interpreter — commits `33e05ed`, `25c85bc`).
   2. Should be able to read input data (`SCAN`). **TODO.**
-  3. Should be able to perform arithmetic and logical operations. **PARTIAL.**
+  3. Should be able to perform arithmetic and logical operations. **DONE.**
      - DONE: arithmetic `+ - * / %` and grouping `( )` (`e007db7`).
      - DONE: relational `> < >= <= == <>` (`89b3b5e`; its message says
        "added logical…", but it actually added the comparisons).
-     - **PARTIAL: `AND` / `OR` / `NOT`.** Lexer DONE (`And`/`Or`/`Not` token
-       types + reserved words). Still TODO: parse levels, evaluator,
-       AstPrinter case.
+     - DONE: `AND` / `OR` / `NOT` in lexer, parser, interpreter and
+       AstPrinter (uncommitted as of 2026-10-16).
 - **Increment 3 — October 24, 2026:** can execute `IF` and `IF ELSE` control
   structures, including nested.
 - **Increment 4 — November 7, 2026:** can execute `FOR` loop and `REPEAT WHEN`,
@@ -98,7 +97,8 @@ What is in the code now:
   `VariableExpression`, `AssignmentExpression` (assignment is an expression so
   `x=y=4` nests from right to left), `UnaryExpression`,
   `ConcatenationExpression` (`&`), `BinaryExpression` (arithmetic +
-  comparison), `GroupingExpression`. No `LogicalExpression` yet. The parser
+  comparison), `GroupingExpression`, `LogicalExpression` (AND/OR; its own
+  node so the evaluator can short-circuit). The parser
   turns `$` and escapes into `LiteralExpression` text values. Operator nodes
   keep the whole `Token` so errors can report the line.
 - `Statements.cs` — `abstract record Statement`: `DeclarationStatement`
@@ -112,15 +112,16 @@ What is in the code now:
   `"Line N: …"`. Grammar rules: `Parse()` → `ParseDeclaration` /
   `ParseStatement` (PRINT or assignment; a bare non-assignment expression line
   is rejected; code after `END SCRIPT` is rejected) → the expression chain.
-  **Current chain:** `ParseAssignment` → `ParseConcatenation` →
-  `ParseComparison` → `ParseAdditive` → `ParseMultiplicative` → `ParseUnary`
-  → `ParsePrimary`. (The target chain with the logical levels is under
-  "Parser decisions" below.)
+  **Current chain** (= the target chain under "Parser decisions" below):
+  `ParseAssignment` → `ParseConcatenation` → `ParseOr` → `ParseAnd` →
+  `ParseNot` → `ParseComparison` → `ParseAdditive` → `ParseMultiplicative` →
+  `ParseUnary` → `ParsePrimary`.
 - `Interpreter.cs` — `Interpreter(TextWriter output).Execute(ScriptProgram)`
   walks the AST with C# 9 `switch` pattern matching (no visitor). It handles
   every statement and expression node above. `EvaluateBinary` sends the work
-  to `IntegerArithmetic` / `FloatArithmetic` / `Compare`. `TryGetBool` already
-  exists (BOOL assignment uses it), ready for the logical operators.
+  to `IntegerArithmetic` / `FloatArithmetic` / `Compare`. `EvaluateLogical`
+  (AND/OR) and `EvaluateNot` (reached from `EvaluateUnary`) use
+  `TryGetBool`, the same helper BOOL assignment uses.
   `RuntimeException(Token, message)` is formatted as `"Line N: …"` and stops
   at the first error. Output written before the error stays in the writer.
 - `AstPrinter.cs` — debug aid that renders the AST as a text tree. It covers
@@ -138,16 +139,14 @@ What is in the code now:
     parse errors, runtime errors). They all passed on the **original full
     build**, checked with a scratchpad harness (an SDK `net472` exe that
     compiles the interpreter files and parses this file; append `"\n"` to each
-    code block so EOF line numbers match the editor). Cases that use
-    AND/OR/NOT will fail until those are back.
+    code block so EOF line numbers match the editor).
   - `tests/increment1_progressive_test_cases.txt` — 212 cases that build up
     step by step: level 0 is the program frame, level 1 tests each of the six
     increment-1 goals alone (A DECLARE, B assignment, C PRINT formatting, D
     arithmetic, E relational, F logical), levels 2–6 test every combination
     of 2, 3, 4, 5 and all 6 goals, and level 7 tests reserved words (as names,
     and not capitalized). Each expectation is the exact console text,
-    including the `Parse error:` / `Runtime error:` prefix. Goal F (logical)
-    and its combinations wait on AND/OR/NOT.
+    including the `Parse error:` / `Runtime error:` prefix.
   - `tests/increment1_simple_test_cases.txt` — 5 GOOD and 5 BAD short
     programs. For a BAD case, only the error kind and line number are fixed.
 
@@ -171,20 +170,15 @@ adopted; keep them when extending):
 - **Comparison:** number vs number (all six ops). CHAR vs CHAR (all six, by
   character code). BOOL vs BOOL and text vs text (`==`/`<>` only). Any other mix
   is an error.
-- **Logic (not yet back in the code):** AND/OR/NOT need BOOLs, and a
-  `"TRUE"`/`"FALSE"` string counts as one. AND/OR short-circuit.
+- **Logic:** AND/OR/NOT need BOOLs, and a `"TRUE"`/`"FALSE"` string counts
+  as one. AND/OR short-circuit (a right side that isn't evaluated can't
+  error). Errors: `'AND' needs BOOL operands.` / `'NOT' needs a BOOL operand.`
 - **Output:** PRINT adds no newline; only `$` does. BOOL prints `TRUE`/`FALSE`.
   Numbers use InvariantCulture, so a whole FLOAT prints `3`, not `3.0`. No
   leading space.
 
 Next (increment 2, due 2026-10-17):
-1. **AND / OR / NOT** (finishes item 3). Same design as the original build:
-   `And`/`Or`/`Not` token types and reserved words in the lexer;
-   `LogicalExpression(Left, Operator, Right)` for AND/OR; NOT builds a
-   `UnaryExpression`; the parse levels `ParseOr` → `ParseAnd` → `ParseNot` go
-   between `ParseConcatenation` and `ParseComparison`; the evaluator follows the
-   "Logic" rule above (use `TryGetBool`); an `AstPrinter` case.
-2. **`SCAN`.** Needs a `Scan` token type and reserved word, a `ScanStatement`
+1. **`SCAN`.** Needs a `Scan` token type and reserved word, a `ScanStatement`
    (variable list) in `Statements.cs`, a parser rule for
    `SCAN: <var>[, <var>]*`, an interpreter case that reads comma-separated input
    and converts each value to the variable's declared type, and a way for the
@@ -211,8 +205,7 @@ Parser decisions (keep them when extending the parser):
   `ParseAssignment` → `ParseConcatenation` (`&`) → `ParseOr` → `ParseAnd`
   → `ParseNot` → `ParseComparison` (all six relational ops, one level) →
   `ParseAdditive` → `ParseMultiplicative` → `ParseUnary` (`+`/`-`) →
-  `ParsePrimary` (literals, variables, `( )`, `$`, escapes). `ParseOr` /
-  `ParseAnd` / `ParseNot` are not in the code yet. The spec doesn't fix the
+  `ParsePrimary` (literals, variables, `( )`, `$`, escapes). The spec doesn't fix the
   levels for `&` and `NOT`; the user chose these:
   - `&` is loosest so that `"sum: " & a + b` concatenates the sum.
   - `NOT` sits between AND and comparison, so `NOT a < b` means

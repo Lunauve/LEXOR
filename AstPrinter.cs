@@ -171,6 +171,14 @@ namespace LEXOR
                     break;
                 }
 
+                case LogicalExpression logical:
+                {
+                    string childIndent = WriteLine(output, indent, isLast, $"Logical {logical.Operator.Lexeme}");
+                    WriteExpression(output, childIndent, false, logical.Left);
+                    WriteExpression(output, childIndent, true, logical.Right);
+                    break;
+                }
+
                 case GroupingExpression grouping:
                 {
                     string childIndent = WriteLine(output, indent, isLast, "Grouping ( )");

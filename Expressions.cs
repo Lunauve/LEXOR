@@ -18,6 +18,11 @@ namespace LEXOR
     // operator token so errors can report the line.
     public sealed record BinaryExpression(Expression Left, Token Operator, Expression Right) : Expression;
 
+    // AND / OR. Its own node, not a BinaryExpression, because the evaluator
+    // has to short-circuit: it may skip evaluating Right altogether.
+    // (NOT has one operand, so it reuses UnaryExpression.)
+    public sealed record LogicalExpression(Expression Left, Token Operator, Expression Right) : Expression;
+
     // ( expression ). Kept as its own node so the AST tree shows the parentheses.
     public sealed record GroupingExpression(Expression Inner) : Expression;
 }

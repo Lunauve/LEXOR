@@ -147,16 +147,62 @@ namespace LEXOR
 
         private Expression ParseConcatenation()
         {
-            Expression expression = ParseComparison();
+            Expression expression = ParseOr();
 
             while (Match(TokenType.Ampersand))
             {
                 Token operatorToken = Previous();
-                Expression right = ParseComparison();
+                Expression right = ParseOr();
                 expression = new ConcatenationExpression(expression, operatorToken, right);
             }
 
             return expression;
+        }
+
+        // OR : the loosest logical operator, so a AND b OR c AND d parses as
+        // (a AND b) OR (c AND d). Left-associative: a OR b OR c = (a OR b) OR c.
+        private Expression ParseOr()
+        {
+            Expression expression = ParseAnd();
+
+            while (Match(TokenType.Or))
+            {
+                Token operatorToken = Previous();
+                Expression right = ParseAnd();
+                expression = new LogicalExpression(expression, operatorToken, right);
+            }
+
+            return expression;
+        }
+
+        // AND : binds tighter than OR, looser than NOT. Left-associative.
+        private Expression ParseAnd()
+        {
+            Expression expression = ParseNot();
+
+            while (Match(TokenType.And))
+            {
+                Token operatorToken = Previous();
+                Expression right = ParseNot();
+                expression = new LogicalExpression(expression, operatorToken, right);
+            }
+
+            return expression;
+        }
+
+        // NOT : a prefix operator, so it is an "if" instead of a "while" loop,
+        // and it calls itself so NOT NOT a works. It sits above comparison, so
+        // NOT a < b means NOT (a < b): the comparison is built first, then negated.
+        private Expression ParseNot()
+        {
+            if (Match(TokenType.Not))
+            {
+                Token notOperator = Previous();
+                Expression operand = ParseNot();
+                return new UnaryExpression(notOperator, operand);
+            }
+
+            return ParseComparison();
         }
 
         // > < >= <= == <> : all six share one level, looser than + and -, so
