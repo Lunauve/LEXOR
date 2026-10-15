@@ -44,6 +44,11 @@ namespace LEXOR
         Equal,                  // ==  (a single = is Assign)
         NotEqual,               // <>
 
+        // Logical (word-form reserved words, operands must be BOOL)
+        And,            // AND
+        Or,             // OR
+        Not,            // NOT
+
         // Punctuations
         LeftParenthesis,    // (   (grouping)
         RightParenthesis,   // )

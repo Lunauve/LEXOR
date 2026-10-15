@@ -28,6 +28,9 @@ namespace LEXOR
                 { "CHAR", TokenType.Char },
                 { "BOOL", TokenType.Bool },
                 { "PRINT", TokenType.Print },
+                { "AND", TokenType.And },
+                { "OR", TokenType.Or },
+                { "NOT", TokenType.Not },
             };
 
         public Lexer(string source)

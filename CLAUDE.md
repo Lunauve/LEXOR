@@ -58,8 +58,9 @@ current increment lists.
      - DONE: arithmetic `+ - * / %` and grouping `( )` (`e007db7`).
      - DONE: relational `> < >= <= == <>` (`89b3b5e`; its message says
        "added logical…", but it actually added the comparisons).
-     - **TODO: `AND` / `OR` / `NOT`.** No token types, lexer keywords, parse
-       levels, or evaluator code exist for them yet.
+     - **PARTIAL: `AND` / `OR` / `NOT`.** Lexer DONE (`And`/`Or`/`Not` token
+       types + reserved words). Still TODO: parse levels, evaluator,
+       AstPrinter case.
 - **Increment 3 — October 24, 2026:** can execute `IF` and `IF ELSE` control
   structures, including nested.
 - **Increment 4 — November 7, 2026:** can execute `FOR` loop and `REPEAT WHEN`,
@@ -74,9 +75,9 @@ until the user says so.
 
 What is in the code now:
 - `TokenType.cs` — literals (INT/FLOAT/CHAR/STRING), `Identifier`, keywords
-  `SCRIPT AREA START END DECLARE INT FLOAT CHAR BOOL PRINT`, `Assign`,
-  arithmetic `+ - * / %`, the six comparison operators, `( ) , : & $`,
-  `Escape`, `Unknown`, `EndOfLine`, `EndOfFile`. **Not yet:** `AND`/`OR`/`NOT`,
+  `SCRIPT AREA START END DECLARE INT FLOAT CHAR BOOL PRINT AND OR NOT`,
+  `Assign`, arithmetic `+ - * / %`, the six comparison operators,
+  `( ) , : & $`, `Escape`, `Unknown`, `EndOfLine`, `EndOfFile`. **Not yet:**
   `SCAN`, `IF`/`ELSE`/`FOR`/`REPEAT`/`WHEN`.
 - `Token.cs` — immutable `record Token(TokenType Type, string Lexeme, object?
   Literal, int Line)` with a compact debug `ToString()`.
@@ -89,7 +90,7 @@ What is in the code now:
   (blank and comment-only lines collapse) and always ends the last line with
   `EndOfLine` before `EndOfFile`. Unrecognized chars become `Unknown` tokens
   instead of throwing. Words missing from the reserved-word table (currently
-  `AND`, `SCAN`, `IF`, …) lex as `Identifier`. An INT literal too big for 4
+  `SCAN`, `IF`, …) lex as `Identifier`. An INT literal too big for 4
   bytes is emitted as `IntLiteral` with a **null** `Literal`
   (`int.TryParse`). The parser reports it as `INT literal N is out of range.`,
   so the lexer still never throws.
