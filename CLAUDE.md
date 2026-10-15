@@ -38,8 +38,14 @@ below.
 
 ## Current progress
 
-**Phase: increment 1 — complete (lexer → parser → interpreter, wired to RUN).
-Increment 2 (due 2026-10-17) is next: only `SCAN` remains.**
+**Phase: rebuilding toward increment 2 (due 2026-10-17), one feature per
+commit, on branch `2026-1017`. Still open: AND/OR/NOT and `SCAN`.**
+
+On 2026-10-03 the full increment-1 build was cut back on purpose (commits
+`e5c4ec9` "dumbed down parser and interpreter" and `7d3d4fa` "removed stuffs
+unrelated to increment 1"). Since then the user has been adding features
+back one commit at a time. **Some features of the original build are not in
+the code right now**, so check the files before assuming a feature exists.
 
 ### Increment schedule (from the course slides — authoritative for scope)
 Each increment is graded on its own deliverables, so build **only** what the
@@ -47,9 +53,13 @@ current increment lists.
 - **Increment 2 — October 17, 2026:**
   1. Can recognize the unary operator. **DONE** (unary `+`/`-` in lexer, parser,
      interpreter — commits `33e05ed`, `25c85bc`).
-  2. Should be able to read input data (`SCAN`). **TODO — the only open item.**
-  3. Should be able to perform arithmetic and logical operations. **DONE**
-     (increment 1 already covers arithmetic, relational, AND/OR/NOT).
+  2. Should be able to read input data (`SCAN`). **TODO.**
+  3. Should be able to perform arithmetic and logical operations. **PARTIAL.**
+     - DONE: arithmetic `+ - * / %` and grouping `( )` (`e007db7`).
+     - DONE: relational `> < >= <= == <>` (`89b3b5e`; its message says
+       "added logical…", but it actually added the comparisons).
+     - **TODO: `AND` / `OR` / `NOT`.** No token types, lexer keywords, parse
+       levels, or evaluator code exist for them yet.
 - **Increment 3 — October 24, 2026:** can execute `IF` and `IF ELSE` control
   structures, including nested.
 - **Increment 4 — November 7, 2026:** can execute `FOR` loop and `REPEAT WHEN`,
@@ -57,74 +67,88 @@ current increment lists.
 
 **Increment 1 scope:** program structure (`SCRIPT AREA` / `START SCRIPT` /
 `END SCRIPT`), `DECLARE`, chained assignment, `PRINT` (with `&`, `$`, escapes),
-and the full expression grammar (arithmetic, relational, logical, unary,
-grouping). **Excluded until their increment:** `SCAN` (increment 2) and all
-control flow — IF / ELSE IF / ELSE (increment 3), FOR / REPEAT WHEN
-(increment 4). Don't add AST nodes, parser rules, or evaluator code for a
-later increment until the user says so.
+and the expression grammar. **Excluded until their increment:** all control
+flow — IF / ELSE IF / ELSE (increment 3), FOR / REPEAT WHEN (increment 4).
+Don't add AST nodes, parser rules, or evaluator code for a later increment
+until the user says so.
 
-Done:
-- `TokenType.cs` — the full token enum: literals, identifier, all reserved-word
-  keywords, operators, punctuation, `Escape`, `Unknown`, `EndOfLine`, `EndOfFile`.
+What is in the code now:
+- `TokenType.cs` — literals (INT/FLOAT/CHAR/STRING), `Identifier`, keywords
+  `SCRIPT AREA START END DECLARE INT FLOAT CHAR BOOL PRINT`, `Assign`,
+  arithmetic `+ - * / %`, the six comparison operators, `( ) , : & $`,
+  `Escape`, `Unknown`, `EndOfLine`, `EndOfFile`. **Not yet:** `AND`/`OR`/`NOT`,
+  `SCAN`, `IF`/`ELSE`/`FOR`/`REPEAT`/`WHEN`.
 - `Token.cs` — immutable `record Token(TokenType Type, string Lexeme, object?
   Literal, int Line)` with a compact debug `ToString()`.
 - `IsExternalInit.cs` — the `init`/`record` shim (see above).
-- `Lexer.cs` — complete hand-written single-pass scanner → `List<Token>`.
-  Handles `%%` comments, `<>`/`<=`/`>=`/`==`, escapes `[x]` (the lexeme is the
-  unwrapped char), CHAR/STRING literals (accepts typographic quotes ‘ ’ “ ” too,
-  since code gets pasted from the spec PDF), INT/FLOAT. It emits `EndOfLine` per
-  statement line (blank and comment-only lines collapse) and always ends the
-  last line with `EndOfLine` before `EndOfFile`. Unrecognized chars become
-  `Unknown` tokens instead of throwing. An INT literal too big for 4 bytes is
-  emitted as `IntLiteral` with a **null** `Literal` (`int.TryParse`). The parser
-  reports it as `INT literal N is out of range.`, so the lexer still never throws.
-- `Expressions.cs` — AST expression records (`abstract record Expression`):
-  `LiteralExpression`, `VariableExpression`, `AssignmentExpression` (assignment is
-  an expression so `x=y=4` nests from right to left), `UnaryExpression`,
-  `BinaryExpression` (arithmetic + comparison), `LogicalExpression` (AND/OR),
-  `ConcatenationExpression` (`&`), `GroupingExpression`. The parser turns `$` and
-  escapes into `LiteralExpression` text values. Operator nodes keep the whole
-  `Token` so errors can report the line.
+- `Lexer.cs` — hand-written single-pass scanner → `List<Token>`. Handles `%%`
+  comments (a single `%` is modulo), two-character operators by maximal munch
+  (`==`, `<=`, `>=`, `<>`), escapes `[x]` (the lexeme is the unwrapped char),
+  CHAR/STRING literals (accepts typographic quotes ‘ ’ “ ” too, since code gets
+  pasted from the spec PDF), INT/FLOAT. It emits `EndOfLine` per statement line
+  (blank and comment-only lines collapse) and always ends the last line with
+  `EndOfLine` before `EndOfFile`. Unrecognized chars become `Unknown` tokens
+  instead of throwing. Words missing from the reserved-word table (currently
+  `AND`, `SCAN`, `IF`, …) lex as `Identifier`. An INT literal too big for 4
+  bytes is emitted as `IntLiteral` with a **null** `Literal`
+  (`int.TryParse`). The parser reports it as `INT literal N is out of range.`,
+  so the lexer still never throws.
+- `Expressions.cs` — `abstract record Expression`: `LiteralExpression`,
+  `VariableExpression`, `AssignmentExpression` (assignment is an expression so
+  `x=y=4` nests from right to left), `UnaryExpression`,
+  `ConcatenationExpression` (`&`), `BinaryExpression` (arithmetic +
+  comparison), `GroupingExpression`. No `LogicalExpression` yet. The parser
+  turns `$` and escapes into `LiteralExpression` text values. Operator nodes
+  keep the whole `Token` so errors can report the line.
 - `Statements.cs` — `abstract record Statement`: `DeclarationStatement`
   (+ `VariableDeclaration(Name, Initializer?)`), `ExpressionStatement`,
   `PrintStatement`; root `ScriptProgram(Declarations, Statements)`. It's named
   `ScriptProgram` because `Program` is taken by the WinForms entry class.
-- `Parser.cs` — **complete for increment 1.** Helpers: a forward-only cursor
-  (`Peek`, `Previous`, `IsAtEnd`, `Advance`), decision helpers (`Check`,
-  `Match(params)`, `Consume`), and LEXOR helpers (`ConsumeEndOfLine`, and
-  `ConsumeKeywordPair` to join two-word keywords). `ParseException(Token,
-  message)` is formatted as `"Line N: …"`. Grammar rules: `Parse()` →
-  `ParseDeclaration` / `ParseStatement` (PRINT or assignment; a bare
-  non-assignment expression line is rejected; code after `END SCRIPT` is
-  rejected) → the expression precedence chain (decisions below). Verified
-  against all three spec examples in a scratchpad net472 project.
-- `Interpreter.cs` — **complete for increment 1.** `Interpreter(TextWriter
-  output).Execute(ScriptProgram)` walks the AST with C# 9 `switch` pattern
-  matching (no visitor). `RuntimeException(Token, message)` is formatted as
-  `"Line N: …"` and stops at the first error. Output written before the error
-  stays in the writer. Decisions are listed under "Interpreter decisions" below.
-- `AstPrinter.cs` — debug aid that renders the AST as a text tree for
-  `component_box_tree`.
+- `Parser.cs` — Helpers: a forward-only cursor (`Peek`, `Previous`,
+  `IsAtEnd`, `Advance`), decision helpers (`Check`, `Match(params)`,
+  `Consume`), and LEXOR helpers (`ConsumeEndOfLine`, and `ConsumeKeywordPair`
+  to join two-word keywords). `ParseException(Token, message)` is formatted as
+  `"Line N: …"`. Grammar rules: `Parse()` → `ParseDeclaration` /
+  `ParseStatement` (PRINT or assignment; a bare non-assignment expression line
+  is rejected; code after `END SCRIPT` is rejected) → the expression chain.
+  **Current chain:** `ParseAssignment` → `ParseConcatenation` →
+  `ParseComparison` → `ParseAdditive` → `ParseMultiplicative` → `ParseUnary`
+  → `ParsePrimary`. (The target chain with the logical levels is under
+  "Parser decisions" below.)
+- `Interpreter.cs` — `Interpreter(TextWriter output).Execute(ScriptProgram)`
+  walks the AST with C# 9 `switch` pattern matching (no visitor). It handles
+  every statement and expression node above. `EvaluateBinary` sends the work
+  to `IntegerArithmetic` / `FloatArithmetic` / `Compare`. `TryGetBool` already
+  exists (BOOL assignment uses it), ready for the logical operators.
+  `RuntimeException(Token, message)` is formatted as `"Line N: …"` and stops
+  at the first error. Output written before the error stays in the writer.
+- `AstPrinter.cs` — debug aid that renders the AST as a text tree. It covers
+  every current node.
 - `Form1.cs` / `Program.cs` — WinForms shell. `component_button_RUN_Click` runs
-  the full pipeline: lexer → parser (the AST goes to `component_box_tree`) →
-  interpreter (output goes to `component_console` through a `StringWriter`).
-  Errors go to `component_error_log` (a Details-view ListView with Type /
-  Message columns, cleared each run), not the console. A parse error clears the
-  tree and console. A runtime error keeps anything already printed in the console.
-- `tests/increment1_test_cases.txt` — about 130 cases (expected output, parse
-  errors, runtime errors). **All pass**, checked with a scratchpad harness (an
-  SDK `net472` exe that compiles the interpreter files and parses this file;
-  append `"\n"` to each code block so EOF line numbers match the editor).
-  10.27 is the one that can't be checked automatically, because its
-  expectation is written as a description. It does behave as described.
-- `tests/increment1_progressive_test_cases.txt` — 212 cases that build up
-  step by step: level 0 is the program frame, level 1 tests each of the six
-  increment-1 goals alone (A DECLARE, B assignment, C PRINT formatting, D
-  arithmetic, E relational, F logical), levels 2–6 test every combination of
-  2, 3, 4, 5 and all 6 goals, and level 7 tests reserved words (as names, and
-  not capitalized). Each expectation is the exact console text, including the
-  `Parse error:` / `Runtime error:` prefix. The user runs these tests
-  personally, so don't run them unless asked.
+  lexer → parser → interpreter (output goes to `component_console` through a
+  `StringWriter`). The `AstPrinter` → `component_box_tree` line is
+  **commented out** ("for debugging only"). Errors go to `component_error_log`
+  (a Details-view ListView with Type / Message columns, cleared each run;
+  a clean run logs `OK` / `No error.`), not the console. A parse error clears
+  the tree and console. A runtime error keeps anything already printed in the
+  console.
+- Tests (the user runs these personally, so don't run them unless asked):
+  - `tests/increment1_test_cases.txt` — about 130 cases (expected output,
+    parse errors, runtime errors). They all passed on the **original full
+    build**, checked with a scratchpad harness (an SDK `net472` exe that
+    compiles the interpreter files and parses this file; append `"\n"` to each
+    code block so EOF line numbers match the editor). Cases that use
+    AND/OR/NOT will fail until those are back.
+  - `tests/increment1_progressive_test_cases.txt` — 212 cases that build up
+    step by step: level 0 is the program frame, level 1 tests each of the six
+    increment-1 goals alone (A DECLARE, B assignment, C PRINT formatting, D
+    arithmetic, E relational, F logical), levels 2–6 test every combination
+    of 2, 3, 4, 5 and all 6 goals, and level 7 tests reserved words (as names,
+    and not capitalized). Each expectation is the exact console text,
+    including the `Parse error:` / `Runtime error:` prefix. Goal F (logical)
+    and its combinations wait on AND/OR/NOT.
+  - `tests/increment1_simple_test_cases.txt` — 5 GOOD and 5 BAD short
+    programs. For a BAD case, only the error kind and line number are fixed.
 
 Interpreter decisions (all [PROPOSED] expectations in the test file were
 adopted; keep them when extending):
@@ -146,55 +170,61 @@ adopted; keep them when extending):
 - **Comparison:** number vs number (all six ops). CHAR vs CHAR (all six, by
   character code). BOOL vs BOOL and text vs text (`==`/`<>` only). Any other mix
   is an error.
-- **Logic:** AND/OR/NOT need BOOLs, and a `"TRUE"`/`"FALSE"` string counts as one.
-  AND/OR short-circuit.
+- **Logic (not yet back in the code):** AND/OR/NOT need BOOLs, and a
+  `"TRUE"`/`"FALSE"` string counts as one. AND/OR short-circuit.
 - **Output:** PRINT adds no newline; only `$` does. BOOL prints `TRUE`/`FALSE`.
   Numbers use InvariantCulture, so a whole FLOAT prints `3`, not `3.0`. No
   leading space.
 
-Next:
-- **Increment 2 (next, due 2026-10-17): `SCAN` only.** Needs a `ScanStatement`
-  (variable list) in `Statements.cs`, a parser rule for `SCAN: <var>[, <var>]*`,
-  an interpreter case that reads comma-separated input and converts each value
-  to the variable's declared type, and a way for the GUI to supply input (the
-  interpreter currently only has an output `TextWriter`). Open decisions
-  (proposed): input via a dialog; wrong type or wrong value count is a runtime
-  error `Line N: …`. Add `tests/increment2_*.txt`.
-- Increment 3 (2026-10-24): IF / ELSE IF / ELSE, nested. Increment 4
-  (2026-11-07): FOR and REPEAT WHEN, nested. Only when the user says so. Each
-  needs AST nodes, parser rules, and interpreter cases. Statements in blocks
-  will need to run in a loop/body context, but the variable scope stays flat
-  (all DECLAREs are at the top).
+Next (increment 2, due 2026-10-17):
+1. **AND / OR / NOT** (finishes item 3). Same design as the original build:
+   `And`/`Or`/`Not` token types and reserved words in the lexer;
+   `LogicalExpression(Left, Operator, Right)` for AND/OR; NOT builds a
+   `UnaryExpression`; the parse levels `ParseOr` → `ParseAnd` → `ParseNot` go
+   between `ParseConcatenation` and `ParseComparison`; the evaluator follows the
+   "Logic" rule above (use `TryGetBool`); an `AstPrinter` case.
+2. **`SCAN`.** Needs a `Scan` token type and reserved word, a `ScanStatement`
+   (variable list) in `Statements.cs`, a parser rule for
+   `SCAN: <var>[, <var>]*`, an interpreter case that reads comma-separated input
+   and converts each value to the variable's declared type, and a way for the
+   GUI to supply input (the interpreter currently only has an output
+   `TextWriter`). Open decisions (proposed): input via a dialog; wrong type or
+   wrong value count is a runtime error `Line N: …`. Add
+   `tests/increment2_*.txt`.
 
-Done steps of the original plan, for reference:
-1. ~~**Parser grammar rules**~~ — DONE. Decisions it implements (keep them
-   when extending the parser):
-   - **Stop at the first error.** No resynchronizing.
-   - **Declarations-first comes from structure:** a `while (Check(Declare))`
-     loop, then the statements loop. A `DECLARE` that reaches `ParseStatement`
-     is an error.
-   - **Assignment is parsed as an expression.** There is no two-token
-     lookahead: parse the left side, and on `Match(Assign)` require it to be a
-     `VariableExpression`, then recurse so `x=y=4` nests right to left.
-   - **Precedence chain** (loosest → tightest), one method per level:
-     `ParseAssignment` → `ParseConcatenation` (`&`) → `ParseOr` → `ParseAnd`
-     → `ParseNot` → `ParseComparison` (all six relational ops, one level) →
-     `ParseAdditive` → `ParseMultiplicative` → `ParseUnary` (`+`/`-`) →
-     `ParsePrimary` (literals, variables, `( )`, `$`, escapes). The spec
-     doesn't fix the levels for `&` and `NOT`; the user chose these:
-     - `&` is loosest so that `"sum: " & a + b` concatenates the sum.
-     - `NOT` sits between AND and comparison, so `NOT a < b` means
-       `NOT (a < b)`. It builds a `UnaryExpression`.
-   - **EOF loop trap:** `Check` is false at `EndOfFile`, so block loops must be
-     `while (!Check(End) && !IsAtEnd())`, or a missing `END` loops forever.
-2. ~~**Evaluator/interpreter**~~ — DONE (`Interpreter.cs`).
-3. ~~Wire the pipeline into `component_button_RUN_Click`~~ — DONE.
+Later, only when the user says so: increment 3 (2026-10-24) IF / ELSE IF /
+ELSE, nested; increment 4 (2026-11-07) FOR and REPEAT WHEN, nested. Each needs
+AST nodes, parser rules, and interpreter cases. Statements in blocks will need
+to run in a loop/body context, but the variable scope stays flat (all DECLAREs
+are at the top).
+
+Parser decisions (keep them when extending the parser):
+- **Stop at the first error.** No resynchronizing.
+- **Declarations-first comes from structure:** a `while (Check(Declare))`
+  loop, then the statements loop. A `DECLARE` that reaches `ParseStatement`
+  is an error.
+- **Assignment is parsed as an expression.** There is no two-token
+  lookahead: parse the left side, and on `Match(Assign)` require it to be a
+  `VariableExpression`, then recurse so `x=y=4` nests right to left.
+- **Target precedence chain** (loosest → tightest), one method per level:
+  `ParseAssignment` → `ParseConcatenation` (`&`) → `ParseOr` → `ParseAnd`
+  → `ParseNot` → `ParseComparison` (all six relational ops, one level) →
+  `ParseAdditive` → `ParseMultiplicative` → `ParseUnary` (`+`/`-`) →
+  `ParsePrimary` (literals, variables, `( )`, `$`, escapes). `ParseOr` /
+  `ParseAnd` / `ParseNot` are not in the code yet. The spec doesn't fix the
+  levels for `&` and `NOT`; the user chose these:
+  - `&` is loosest so that `"sum: " & a + b` concatenates the sum.
+  - `NOT` sits between AND and comparison, so `NOT a < b` means
+    `NOT (a < b)`. It builds a `UnaryExpression`.
+- **EOF loop trap:** `Check` is false at `EndOfFile`, so block loops must be
+  `while (!Check(End) && !IsAtEnd())`, or a missing `END` loops forever.
 
 ### Design notes already baked in
 - **Two-word keyword phrases** (`SCRIPT AREA`, `START SCRIPT`, `END IF`,
   `REPEAT WHEN`, …) are emitted as **two separate tokens** by the lexer; the
   **parser** combines them, not the lexer.
-- Word-form logical operators `AND`/`OR`/`NOT` are their own token types.
+- Word-form logical operators `AND`/`OR`/`NOT` get their own token types
+  (when they are added back).
 - `Literal` is populated **only** for the four literal token types (quotes
   stripped for CHAR/STRING); it is `null` for keywords, operators, identifiers.
 
