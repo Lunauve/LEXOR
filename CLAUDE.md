@@ -39,14 +39,29 @@ below.
 ## Current progress
 
 **Phase: increment 1 — complete (lexer → parser → interpreter, wired to RUN).
-Waiting for the user to start increment 2.**
+Increment 2 (due 2026-10-17) is next: only `SCAN` remains.**
+
+### Increment schedule (from the course slides — authoritative for scope)
+Each increment is graded on its own deliverables, so build **only** what the
+current increment lists.
+- **Increment 2 — October 17, 2026:**
+  1. Can recognize the unary operator. **DONE** (unary `+`/`-` in lexer, parser,
+     interpreter — commits `33e05ed`, `25c85bc`).
+  2. Should be able to read input data (`SCAN`). **TODO — the only open item.**
+  3. Should be able to perform arithmetic and logical operations. **DONE**
+     (increment 1 already covers arithmetic, relational, AND/OR/NOT).
+- **Increment 3 — October 24, 2026:** can execute `IF` and `IF ELSE` control
+  structures, including nested.
+- **Increment 4 — November 7, 2026:** can execute `FOR` loop and `REPEAT WHEN`,
+  including nested.
 
 **Increment 1 scope:** program structure (`SCRIPT AREA` / `START SCRIPT` /
 `END SCRIPT`), `DECLARE`, chained assignment, `PRINT` (with `&`, `$`, escapes),
 and the full expression grammar (arithmetic, relational, logical, unary,
-grouping). **Excluded until later increments:** `SCAN` and all control flow
-(IF / ELSE IF / ELSE, FOR, REPEAT WHEN). Don't add AST nodes, parser rules, or
-evaluator code for these until the user says so.
+grouping). **Excluded until their increment:** `SCAN` (increment 2) and all
+control flow — IF / ELSE IF / ELSE (increment 3), FOR / REPEAT WHEN
+(increment 4). Don't add AST nodes, parser rules, or evaluator code for a
+later increment until the user says so.
 
 Done:
 - `TokenType.cs` — the full token enum: literals, identifier, all reserved-word
@@ -138,10 +153,18 @@ adopted; keep them when extending):
   leading space.
 
 Next:
-- Increment 2+ (only when the user says so): `SCAN`, then control flow (IF /
-  ELSE IF / ELSE, FOR, REPEAT WHEN). Each one needs AST nodes, parser rules, and
-  interpreter cases. Statements in blocks will need to run in a loop/body
-  context, but the variable scope stays flat (all DECLAREs are at the top).
+- **Increment 2 (next, due 2026-10-17): `SCAN` only.** Needs a `ScanStatement`
+  (variable list) in `Statements.cs`, a parser rule for `SCAN: <var>[, <var>]*`,
+  an interpreter case that reads comma-separated input and converts each value
+  to the variable's declared type, and a way for the GUI to supply input (the
+  interpreter currently only has an output `TextWriter`). Open decisions
+  (proposed): input via a dialog; wrong type or wrong value count is a runtime
+  error `Line N: …`. Add `tests/increment2_*.txt`.
+- Increment 3 (2026-10-24): IF / ELSE IF / ELSE, nested. Increment 4
+  (2026-11-07): FOR and REPEAT WHEN, nested. Only when the user says so. Each
+  needs AST nodes, parser rules, and interpreter cases. Statements in blocks
+  will need to run in a loop/body context, but the variable scope stays flat
+  (all DECLAREs are at the top).
 
 Done steps of the original plan, for reference:
 1. ~~**Parser grammar rules**~~ — DONE. Decisions it implements (keep them

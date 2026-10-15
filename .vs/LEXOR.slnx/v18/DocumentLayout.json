@@ -1,25 +1,25 @@
 {
   "Version": 1,
-  "WorkspaceRootPath": "F:\\LEXOR\\",
+  "WorkspaceRootPath": "C:\\Users\\njgag\\OneDrive\\Documents\\LEXOR\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
+      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|c:\\users\\njgag\\onedrive\\documents\\lexor\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
       "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|F:\\LEXOR\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|C:\\Users\\njgag\\OneDrive\\Documents\\LEXOR\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\lexer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|c:\\users\\njgag\\onedrive\\documents\\lexor\\lexer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:lexer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|F:\\LEXOR\\interpreter.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|C:\\Users\\njgag\\OneDrive\\Documents\\LEXOR\\interpreter.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:interpreter.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|F:\\LEXOR\\parser.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|C:\\Users\\njgag\\OneDrive\\Documents\\LEXOR\\parser.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:parser.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
   ],
@@ -36,9 +36,9 @@
               "$type": "Document",
               "DocumentIndex": 1,
               "Title": "Form1.cs",
-              "DocumentMoniker": "F:\\LEXOR\\Form1.cs",
+              "DocumentMoniker": "C:\\Users\\njgag\\OneDrive\\Documents\\LEXOR\\Form1.cs",
               "RelativeDocumentMoniker": "Form1.cs",
-              "ToolTip": "F:\\LEXOR\\Form1.cs",
+              "ToolTip": "C:\\Users\\njgag\\OneDrive\\Documents\\LEXOR\\Form1.cs",
               "RelativeToolTip": "Form1.cs",
               "ViewState": "AgIAABYAAAAAAAAAAAAgwEMAAAANAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
@@ -49,9 +49,9 @@
               "$type": "Document",
               "DocumentIndex": 0,
               "Title": "Form1.cs [Design]",
-              "DocumentMoniker": "F:\\LEXOR\\Form1.cs",
+              "DocumentMoniker": "C:\\Users\\njgag\\OneDrive\\Documents\\LEXOR\\Form1.cs",
               "RelativeDocumentMoniker": "Form1.cs",
-              "ToolTip": "F:\\LEXOR\\Form1.cs [Design]",
+              "ToolTip": "C:\\Users\\njgag\\OneDrive\\Documents\\LEXOR\\Form1.cs [Design]",
               "RelativeToolTip": "Form1.cs [Design]",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-10-01T06:59:48.618Z",
@@ -67,9 +67,9 @@
               "$type": "Document",
               "DocumentIndex": 2,
               "Title": "Lexer.cs",
-              "DocumentMoniker": "F:\\LEXOR\\Lexer.cs",
+              "DocumentMoniker": "C:\\Users\\njgag\\OneDrive\\Documents\\LEXOR\\Lexer.cs",
               "RelativeDocumentMoniker": "Lexer.cs",
-              "ToolTip": "F:\\LEXOR\\Lexer.cs",
+              "ToolTip": "C:\\Users\\njgag\\OneDrive\\Documents\\LEXOR\\Lexer.cs",
               "RelativeToolTip": "Lexer.cs",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAA4AAAAbAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
@@ -80,9 +80,9 @@
               "$type": "Document",
               "DocumentIndex": 4,
               "Title": "Parser.cs",
-              "DocumentMoniker": "F:\\LEXOR\\Parser.cs",
+              "DocumentMoniker": "C:\\Users\\njgag\\OneDrive\\Documents\\LEXOR\\Parser.cs",
               "RelativeDocumentMoniker": "Parser.cs",
-              "ToolTip": "F:\\LEXOR\\Parser.cs",
+              "ToolTip": "C:\\Users\\njgag\\OneDrive\\Documents\\LEXOR\\Parser.cs",
               "RelativeToolTip": "Parser.cs",
               "ViewState": "AgIAANAAAAAAAAAAAAAqwPwAAAA0AAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
@@ -92,9 +92,9 @@
               "$type": "Document",
               "DocumentIndex": 3,
               "Title": "Interpreter.cs",
-              "DocumentMoniker": "F:\\LEXOR\\Interpreter.cs",
+              "DocumentMoniker": "C:\\Users\\njgag\\OneDrive\\Documents\\LEXOR\\Interpreter.cs",
               "RelativeDocumentMoniker": "Interpreter.cs",
-              "ToolTip": "F:\\LEXOR\\Interpreter.cs",
+              "ToolTip": "C:\\Users\\njgag\\OneDrive\\Documents\\LEXOR\\Interpreter.cs",
               "RelativeToolTip": "Interpreter.cs",
               "ViewState": "AgIAAIMAAAAAAAAAAAAhwJEAAAAZAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
