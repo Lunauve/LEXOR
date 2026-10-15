@@ -14,7 +14,8 @@ namespace LEXOR
 
     public sealed record ConcatenationExpression(Expression Left, Token Operator, Expression Right) : Expression;
 
-    // Arithmetic: + - * / %. Keeps the operator token so errors can report the line.
+    // Arithmetic (+ - * / %) and comparison (> < >= <= == <>). Keeps the
+    // operator token so errors can report the line.
     public sealed record BinaryExpression(Expression Left, Token Operator, Expression Right) : Expression;
 
     // ( expression ). Kept as its own node so the AST tree shows the parentheses.

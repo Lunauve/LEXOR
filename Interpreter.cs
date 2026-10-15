@@ -174,13 +174,19 @@ namespace LEXOR
             }
         }
 
-        // Arithmetic works on numbers only. INT op INT stays INT; if either side is
-        // a FLOAT the result is FLOAT. Left side is evaluated before the right.
+        // Comparisons go to Compare. Arithmetic works on numbers only: INT op INT
+        // stays INT; if either side is a FLOAT the result is FLOAT. Left side is
+        // evaluated before the right.
         private object EvaluateBinary(BinaryExpression binary)
         {
             object left = Evaluate(binary.Left);
             object right = Evaluate(binary.Right);
             Token operatorToken = binary.Operator;
+
+            if (IsComparison(operatorToken.Type))
+            {
+                return Compare(operatorToken, left, right);
+            }
 
             if (!IsNumber(left) || !IsNumber(right))
             {
@@ -214,7 +220,8 @@ namespace LEXOR
                     case TokenType.Minus: return checked(left - right);
                     case TokenType.Star: return checked(left * right);
                     case TokenType.Slash: return checked(left / right);
-                    default: return checked(left % right);
+                    case TokenType.Percent: return checked(left % right);
+                    default: throw UnsupportedOperator(operatorToken);
                 }
             }
             catch (OverflowException)
@@ -237,9 +244,76 @@ namespace LEXOR
                 case TokenType.Minus: return left - right;
                 case TokenType.Star: return left * right;
                 case TokenType.Slash: return left / right;
-                default: return left % right;
+                case TokenType.Percent: return left % right;
+                default: throw UnsupportedOperator(operatorToken);
             }
         }
+
+        private static bool IsComparison(TokenType type) =>
+            type == TokenType.GreaterThan || type == TokenType.LessThan ||
+            type == TokenType.GreaterThanOrEqual || type == TokenType.LessThanOrEqual ||
+            type == TokenType.Equal || type == TokenType.NotEqual;
+
+        private static bool IsEquality(TokenType type) =>
+            type == TokenType.Equal || type == TokenType.NotEqual;
+
+        // Every comparison returns a BOOL. Which pairs may be compared:
+        //   number vs number - all six (INT vs INT exactly; mixed with FLOAT, as FLOAT)
+        //   CHAR vs CHAR     - all six, by character code ('a' < 'b')
+        //   BOOL vs BOOL     - == and <> only (TRUE isn't "bigger" than FALSE)
+        //   text vs text     - == and <> only, case-sensitive
+        // Any other mix (INT vs CHAR, BOOL vs "TRUE", ...) is an error.
+        private object Compare(Token operatorToken, object left, object right)
+        {
+            if (left is int leftInteger && right is int rightInteger)
+            {
+                return ApplyComparison(operatorToken, leftInteger.CompareTo(rightInteger));
+            }
+
+            if (IsNumber(left) && IsNumber(right))
+            {
+                return ApplyComparison(operatorToken, ToFloat(left).CompareTo(ToFloat(right)));
+            }
+
+            if (left is char leftCharacter && right is char rightCharacter)
+            {
+                return ApplyComparison(operatorToken, leftCharacter.CompareTo(rightCharacter));
+            }
+
+            bool sameKind = (left is bool && right is bool) || (left is string && right is string);
+            if (sameKind)
+            {
+                if (!IsEquality(operatorToken.Type))
+                {
+                    throw Error(operatorToken,
+                        $"'{operatorToken.Lexeme}' cannot order {(left is bool ? "BOOL" : "text")} values; only == and <> work on them.");
+                }
+                return ApplyComparison(operatorToken, left.Equals(right) ? 0 : 1);
+            }
+
+            throw Error(operatorToken,
+                $"cannot compare {DescribeType(left)} with {DescribeType(right)}.");
+        }
+
+        // Turns a CompareTo result (negative / zero / positive) into the operator's answer.
+        private static bool ApplyComparison(Token operatorToken, int order)
+        {
+            switch (operatorToken.Type)
+            {
+                case TokenType.GreaterThan: return order > 0;
+                case TokenType.LessThan: return order < 0;
+                case TokenType.GreaterThanOrEqual: return order >= 0;
+                case TokenType.LessThanOrEqual: return order <= 0;
+                case TokenType.Equal: return order == 0;
+                case TokenType.NotEqual: return order != 0;
+                default: throw UnsupportedOperator(operatorToken);
+            }
+        }
+
+        // Safety net so an operator the evaluator doesn't handle is reported,
+        // never silently computed as some other operator.
+        private static RuntimeException UnsupportedOperator(Token operatorToken) =>
+            Error(operatorToken, $"operator '{operatorToken.Lexeme}' is not supported yet.");
 
         private static string DivisionByZeroMessage(Token operatorToken) =>
             operatorToken.Type == TokenType.Slash ? "division by zero." : "modulo by zero.";

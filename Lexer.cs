@@ -66,7 +66,15 @@ namespace LEXOR
                 case '&': AddToken(TokenType.Ampersand); break;
                 case ',': AddToken(TokenType.Comma); break;
                 case '$': AddToken(TokenType.Dollar); break;
-                case '=': AddToken(TokenType.Assign); break;
+                // two-char operators are checked first (maximal munch), so
+                // "==" is one Equal token, not two Assigns
+                case '=': AddToken(Match('=') ? TokenType.Equal : TokenType.Assign); break;
+                case '>': AddToken(Match('=') ? TokenType.GreaterThanOrEqual : TokenType.GreaterThan); break;
+                case '<':
+                    if (Match('=')) AddToken(TokenType.LessThanOrEqual);
+                    else if (Match('>')) AddToken(TokenType.NotEqual);
+                    else AddToken(TokenType.LessThan);
+                    break;
                 case '+': AddToken(TokenType.Plus); break;
                 case '-': AddToken(TokenType.Minus); break;
                 case '*': AddToken(TokenType.Star); break;

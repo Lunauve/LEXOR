@@ -36,6 +36,14 @@ namespace LEXOR
         Slash,          // /
         Percent,        // %   (modulo; a double %% is a comment instead)
 
+        // Comparison (the spec lists these under arithmetic operators)
+        GreaterThan,            // >
+        LessThan,               // <
+        GreaterThanOrEqual,     // >=
+        LessThanOrEqual,        // <=
+        Equal,                  // ==  (a single = is Assign)
+        NotEqual,               // <>
+
         // Punctuations
         LeftParenthesis,    // (   (grouping)
         RightParenthesis,   // )

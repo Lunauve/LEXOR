@@ -147,13 +147,32 @@ namespace LEXOR
 
         private Expression ParseConcatenation()
         {
-            Expression expression = ParseAdditive();
+            Expression expression = ParseComparison();
 
             while (Match(TokenType.Ampersand))
             {
                 Token operatorToken = Previous();
-                Expression right = ParseAdditive();
+                Expression right = ParseComparison();
                 expression = new ConcatenationExpression(expression, operatorToken, right);
+            }
+
+            return expression;
+        }
+
+        // > < >= <= == <> : all six share one level, looser than + and -, so
+        // a + 1 < b * 2 compares the two sums. Left-associative like the others,
+        // so a < b < c parses as (a < b) < c (the interpreter rejects BOOL < INT).
+        private Expression ParseComparison()
+        {
+            Expression expression = ParseAdditive();
+
+            while (Match(TokenType.GreaterThan, TokenType.LessThan,
+                         TokenType.GreaterThanOrEqual, TokenType.LessThanOrEqual,
+                         TokenType.Equal, TokenType.NotEqual))
+            {
+                Token operatorToken = Previous();
+                Expression right = ParseAdditive();
+                expression = new BinaryExpression(expression, operatorToken, right);
             }
 
             return expression;
