@@ -116,6 +116,12 @@ namespace LEXOR
                 case ConcatenationExpression concatenation:
                     return Stringify(Evaluate(concatenation.Left)) + Stringify(Evaluate(concatenation.Right));
 
+                case BinaryExpression binary:
+                    return EvaluateBinary(binary);
+
+                case GroupingExpression grouping:
+                    return Evaluate(grouping.Inner);
+
                 default:
                     throw new InvalidOperationException($"Unhandled expression type {expression.GetType().Name}.");
             }
@@ -167,6 +173,80 @@ namespace LEXOR
                         $"unary '{unary.Operator.Lexeme}' needs a number, not {DescribeType(operand)}.");
             }
         }
+
+        // Arithmetic works on numbers only. INT op INT stays INT; if either side is
+        // a FLOAT the result is FLOAT. Left side is evaluated before the right.
+        private object EvaluateBinary(BinaryExpression binary)
+        {
+            object left = Evaluate(binary.Left);
+            object right = Evaluate(binary.Right);
+            Token operatorToken = binary.Operator;
+
+            if (!IsNumber(left) || !IsNumber(right))
+            {
+                throw Error(operatorToken,
+                    $"'{operatorToken.Lexeme}' needs two numbers, not {DescribeType(left)} and {DescribeType(right)}.");
+            }
+
+            if (left is int leftInteger && right is int rightInteger)
+            {
+                return IntegerArithmetic(operatorToken, leftInteger, rightInteger);
+            }
+
+            return FloatArithmetic(operatorToken, ToFloat(left), ToFloat(right));
+        }
+
+        // checked so a result past 4 bytes is an error instead of wrapping around.
+        // C# / and % on ints already truncate toward zero. int.MinValue / -1 also
+        // overflows, which the same catch reports.
+        private object IntegerArithmetic(Token operatorToken, int left, int right)
+        {
+            if ((operatorToken.Type == TokenType.Slash || operatorToken.Type == TokenType.Percent) && right == 0)
+            {
+                throw Error(operatorToken, DivisionByZeroMessage(operatorToken));
+            }
+
+            try
+            {
+                switch (operatorToken.Type)
+                {
+                    case TokenType.Plus: return checked(left + right);
+                    case TokenType.Minus: return checked(left - right);
+                    case TokenType.Star: return checked(left * right);
+                    case TokenType.Slash: return checked(left / right);
+                    default: return checked(left % right);
+                }
+            }
+            catch (OverflowException)
+            {
+                throw Error(operatorToken, "INT overflow.");
+            }
+        }
+
+        // FLOAT division by zero would give Infinity/NaN in C#; LEXOR treats it as an error like INT.
+        private object FloatArithmetic(Token operatorToken, float left, float right)
+        {
+            if ((operatorToken.Type == TokenType.Slash || operatorToken.Type == TokenType.Percent) && right == 0f)
+            {
+                throw Error(operatorToken, DivisionByZeroMessage(operatorToken));
+            }
+
+            switch (operatorToken.Type)
+            {
+                case TokenType.Plus: return left + right;
+                case TokenType.Minus: return left - right;
+                case TokenType.Star: return left * right;
+                case TokenType.Slash: return left / right;
+                default: return left % right;
+            }
+        }
+
+        private static string DivisionByZeroMessage(Token operatorToken) =>
+            operatorToken.Type == TokenType.Slash ? "division by zero." : "modulo by zero.";
+
+        private static bool IsNumber(object value) => value is int || value is float;
+
+        private static float ToFloat(object value) => value is int integer ? integer : (float)value;
 
         private object ConvertForAssignment(TokenType dataType, object value, Token name)
         {

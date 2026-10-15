@@ -147,13 +147,43 @@ namespace LEXOR
 
         private Expression ParseConcatenation()
         {
-            Expression expression = ParseUnary();
+            Expression expression = ParseAdditive();
 
             while (Match(TokenType.Ampersand))
             {
                 Token operatorToken = Previous();
-                Expression right = ParseUnary();
+                Expression right = ParseAdditive();
                 expression = new ConcatenationExpression(expression, operatorToken, right);
+            }
+
+            return expression;
+        }
+
+        // + and - : lower precedence than * / %, left-associative (a - b - c = (a - b) - c).
+        private Expression ParseAdditive()
+        {
+            Expression expression = ParseMultiplicative();
+
+            while (Match(TokenType.Plus, TokenType.Minus))
+            {
+                Token operatorToken = Previous();
+                Expression right = ParseMultiplicative();
+                expression = new BinaryExpression(expression, operatorToken, right);
+            }
+
+            return expression;
+        }
+
+        // * / % : bind tighter than + and -, left-associative.
+        private Expression ParseMultiplicative()
+        {
+            Expression expression = ParseUnary();
+
+            while (Match(TokenType.Star, TokenType.Slash, TokenType.Percent))
+            {
+                Token operatorToken = Previous();
+                Expression right = ParseUnary();
+                expression = new BinaryExpression(expression, operatorToken, right);
             }
 
             return expression;
@@ -188,6 +218,14 @@ namespace LEXOR
             if (Match(TokenType.Identifier))
             {
                 return new VariableExpression(Previous());
+            }
+
+            // ( ) restarts at the loosest level, so anything can go inside
+            if (Match(TokenType.LeftParenthesis))
+            {
+                Expression inner = ParseExpression();
+                Consume(TokenType.RightParenthesis, "Expected ')' after expression.");
+                return new GroupingExpression(inner);
             }
 
             // dollar signifies new line

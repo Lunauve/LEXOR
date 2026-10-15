@@ -32,8 +32,13 @@ namespace LEXOR
         // Arithmetic
         Plus,           // +
         Minus,          // -
+        Star,           // *
+        Slash,          // /
+        Percent,        // %   (modulo; a double %% is a comment instead)
 
         // Punctuations
+        LeftParenthesis,    // (   (grouping)
+        RightParenthesis,   // )
         Comma,          // ,   (DECLARE lists)
         Colon,          // :   (after PRINT)
         Ampersand,      // &   (concatenator)

@@ -163,6 +163,21 @@ namespace LEXOR
                     break;
                 }
 
+                case BinaryExpression binary:
+                {
+                    string childIndent = WriteLine(output, indent, isLast, $"Binary {binary.Operator.Lexeme}");
+                    WriteExpression(output, childIndent, false, binary.Left);
+                    WriteExpression(output, childIndent, true, binary.Right);
+                    break;
+                }
+
+                case GroupingExpression grouping:
+                {
+                    string childIndent = WriteLine(output, indent, isLast, "Grouping ( )");
+                    WriteExpression(output, childIndent, true, grouping.Inner);
+                    break;
+                }
+
                 default:
                     WriteLine(output, indent, isLast, $"<unknown expression {expression.GetType().Name}>");
                     break;
