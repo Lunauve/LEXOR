@@ -33,12 +33,17 @@ namespace LEXOR
 
         private readonly TextWriter _output;
 
+        // Called once per SCAN to get one line of input. The GUI supplies it, and
+        // it blocks until the user presses Enter, so Execute must not run on the UI thread.
+        private readonly Func<string>? _readInput;
+
         private readonly Dictionary<string, Variable> _variables =
             new Dictionary<string, Variable>(StringComparer.Ordinal);
 
-        public Interpreter(TextWriter output)
+        public Interpreter(TextWriter output, Func<string>? readInput = null)
         {
             _output = output;
+            _readInput = readInput;
         }
 
         public void Execute(ScriptProgram program)
@@ -70,9 +75,87 @@ namespace LEXOR
                     _output.Write(Stringify(Evaluate(print.Value)));
                     break;
 
+                case ScanStatement scan:
+                    ExecuteScan(scan);
+                    break;
+
                 default:
                     throw new InvalidOperationException($"Unhandled statement type {statement.GetType().Name}.");
             }
+        }
+
+        // One SCAN reads one line: the values separated by commas, one per variable,
+        // in order. Every value is checked before any is stored, so bad input
+        // leaves all the variables unchanged.
+        private void ExecuteScan(ScanStatement scan)
+        {
+            var variables = new List<Variable>();
+            foreach (Token name in scan.Variables)
+            {
+                variables.Add(LookUp(name));
+            }
+
+            if (_readInput == null)
+            {
+                throw Error(scan.Keyword, "no input is available for SCAN.");
+            }
+
+            string[] pieces = _readInput().Split(',');
+            int expected = scan.Variables.Count;
+            if (pieces.Length != expected)
+            {
+                throw Error(scan.Keyword,
+                    $"SCAN expected {expected} value{(expected == 1 ? "" : "s")} but got {pieces.Length}.");
+            }
+
+            var values = new object[expected];
+            for (int index = 0; index < expected; index++)
+            {
+                values[index] = ParseInput(pieces[index].Trim(), variables[index].DataType, scan.Variables[index]);
+            }
+
+            for (int index = 0; index < expected; index++)
+            {
+                variables[index].Value = values[index];
+            }
+        }
+
+        // Input is typed as a raw value, without the quotes a literal needs in code:
+        // 5, -2.5, c, TRUE. INT accepts no decimal point; FLOAT accepts a whole
+        // number (widened, like assignment). BOOL is case-sensitive, like assignment.
+        private static object ParseInput(string text, TokenType dataType, Token name)
+        {
+            switch (dataType)
+            {
+                case TokenType.Int:
+                    if (int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int integer))
+                    {
+                        return integer;
+                    }
+                    break;
+
+                case TokenType.Float:
+                    if (float.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                            CultureInfo.InvariantCulture, out float number))
+                    {
+                        return number;
+                    }
+                    break;
+
+                case TokenType.Char:
+                    if (text.Length == 1)
+                    {
+                        return text[0];
+                    }
+                    break;
+
+                default:
+                    if (text == "TRUE") return true;
+                    if (text == "FALSE") return false;
+                    break;
+            }
+
+            throw Error(name, $"input '{text}' is not a valid {DataTypeName(dataType)} for '{name.Lexeme}'.");
         }
 
         private void ExecuteDeclaration(DeclarationStatement declaration)

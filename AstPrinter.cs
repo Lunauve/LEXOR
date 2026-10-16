@@ -121,6 +121,16 @@ namespace LEXOR
                     break;
                 }
 
+                case ScanStatement scan:
+                {
+                    string childIndent = WriteLine(output, indent, isLast, "ScanStatement");
+                    for (int index = 0; index < scan.Variables.Count; index++)
+                    {
+                        WriteLine(output, childIndent, index == scan.Variables.Count - 1, scan.Variables[index].Lexeme);
+                    }
+                    break;
+                }
+
                 default:
                     WriteLine(output, indent, isLast, $"<unknown statement {statement.GetType().Name}>");
                     break;

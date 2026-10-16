@@ -99,6 +99,11 @@ namespace LEXOR
                 return ParsePrintStatement();
             }
 
+            if (Match(TokenType.Scan))
+            {
+                return ParseScanStatement();
+            }
+
             return ParseExpressionStatement();
         }
 
@@ -108,6 +113,24 @@ namespace LEXOR
             Expression value = ParseExpression();
             ConsumeEndOfLine("PRINT statement");
             return new PrintStatement(value);
+        }
+
+        // SCAN: <name>[, <name>]*   Only plain variable names, no expressions.
+        // Whether each name is declared is checked when it runs, same as assignment.
+        private Statement ParseScanStatement()
+        {
+            Token keyword = Previous();
+            Consume(TokenType.Colon, "Expected ':' after 'SCAN'.");
+
+            var variables = new List<Token>();
+            do
+            {
+                variables.Add(Consume(TokenType.Identifier, "Expected a variable name in SCAN."));
+            }
+            while (Match(TokenType.Comma));
+
+            ConsumeEndOfLine("SCAN statement");
+            return new ScanStatement(keyword, variables);
         }
 
         private Statement ParseExpressionStatement()

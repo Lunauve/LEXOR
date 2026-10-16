@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace LEXOR
@@ -28,7 +29,42 @@ namespace LEXOR
             component_error_log.Items.Add(row);
         }
 
-        private void component_button_RUN_Click(object sender, EventArgs e)
+        // Set while a SCAN is waiting for the user to press Enter; null otherwise.
+        private TaskCompletionSource<string> _pendingScan;
+
+        // Called by the interpreter on its worker thread. Shows what has been printed
+        // so far (so a PRINT prompt is visible), enables the input box, then blocks
+        // that thread until component_scan_text_KeyDown hands over the line.
+        private string ReadScanInput(StringWriter output)
+        {
+            TaskCompletionSource<string> pending = new TaskCompletionSource<string>();
+            Invoke((Action)(() =>
+            {
+                component_console.Text = output.ToString();
+                _pendingScan = pending;
+                component_scan_text.Enabled = true;
+                component_scan_text.Focus();
+            }));
+            return pending.Task.Result;
+        }
+
+        private void component_scan_text_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode != Keys.Enter || _pendingScan == null)
+            {
+                return;
+            }
+            e.SuppressKeyPress = true; // no "ding" on Enter in a single-line TextBox
+
+            TaskCompletionSource<string> pending = _pendingScan;
+            _pendingScan = null;
+            string input = component_scan_text.Text;
+            component_scan_text.Clear();
+            component_scan_text.Enabled = false;
+            pending.SetResult(input);
+        }
+
+        private async void component_button_RUN_Click(object sender, EventArgs e)
         {
             string source = component_code_editor.Text;
             string parsedNoError = "No error.";
@@ -56,17 +92,24 @@ namespace LEXOR
                 return;
             }
 
+            // The interpreter runs off the UI thread so a SCAN can wait for input
+            // while the window stays responsive. RUN is disabled until it finishes.
             StringWriter output = new StringWriter();
+            component_button_RUN.Enabled = false;
             try
             {
-                Interpreter interpreter = new Interpreter(output);
-                interpreter.Execute(program);
+                Interpreter interpreter = new Interpreter(output, () => ReadScanInput(output));
+                await Task.Run(() => interpreter.Execute(program));
             }
             catch (RuntimeException exception)
             {
                 component_console.Text = output.ToString();
                 LogError("Runtime error", exception.Message);
                 return;
+            }
+            finally
+            {
+                component_button_RUN.Enabled = true;
             }
 
             component_console.Text = output.ToString();

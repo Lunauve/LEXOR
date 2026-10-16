@@ -25,6 +25,7 @@ namespace LEXOR
 
         // I/O
         Print,
+        Scan,           // SCAN: x, y   (reads comma-separated input)
 
         // Assignment
         Assign,         // =   (chained assignment allowed: x=y=4)
