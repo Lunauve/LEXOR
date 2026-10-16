@@ -48,7 +48,6 @@
             this.component_code_editor.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.component_code_editor.Size = new System.Drawing.Size(394, 530);
             this.component_code_editor.TabIndex = 0;
-            this.component_code_editor.Text = "";
             // 
             // component_console
             // 
@@ -58,7 +57,7 @@
             this.component_console.Location = new System.Drawing.Point(423, 20);
             this.component_console.Name = "component_console";
             this.component_console.ReadOnly = true;
-            this.component_console.Size = new System.Drawing.Size(474, 207);
+            this.component_console.Size = new System.Drawing.Size(898, 207);
             this.component_console.TabIndex = 1;
             this.component_console.Text = "";
             // 
@@ -80,7 +79,7 @@
             this.component_scan_text.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.component_scan_text.Location = new System.Drawing.Point(423, 233);
             this.component_scan_text.Name = "component_scan_text";
-            this.component_scan_text.Size = new System.Drawing.Size(474, 29);
+            this.component_scan_text.Size = new System.Drawing.Size(898, 29);
             this.component_scan_text.TabIndex = 3;
             this.component_scan_text.KeyDown += new System.Windows.Forms.KeyEventHandler(this.component_scan_text_KeyDown);
             // 

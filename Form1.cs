@@ -94,25 +94,33 @@ namespace LEXOR
 
             // The interpreter runs off the UI thread so a SCAN can wait for input
             // while the window stays responsive. RUN is disabled until it finishes.
+            // The runtime error is caught inside the worker and handed back as a value:
+            // if it were thrown out of Task.Run, the Visual Studio debugger would stop
+            // on it as "user-unhandled" instead of letting it reach the error log.
             StringWriter output = new StringWriter();
             component_button_RUN.Enabled = false;
-            try
+            Interpreter interpreter = new Interpreter(output, () => ReadScanInput(output));
+            RuntimeException runtimeError = await Task.Run(() =>
             {
-                Interpreter interpreter = new Interpreter(output, () => ReadScanInput(output));
-                await Task.Run(() => interpreter.Execute(program));
-            }
-            catch (RuntimeException exception)
-            {
-                component_console.Text = output.ToString();
-                LogError("Runtime error", exception.Message);
-                return;
-            }
-            finally
-            {
-                component_button_RUN.Enabled = true;
-            }
+                try
+                {
+                    interpreter.Execute(program);
+                    return null;
+                }
+                catch (RuntimeException exception)
+                {
+                    return exception;
+                }
+            });
+            component_button_RUN.Enabled = true;
 
             component_console.Text = output.ToString();
+            if (runtimeError != null)
+            {
+                LogError("Runtime error", runtimeError.Message);
+                return;
+            }
+
             LogError("OK", parsedNoError);
         }
     }
