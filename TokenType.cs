@@ -2,18 +2,18 @@ namespace LEXOR
 {
     public enum TokenType
     {
-        IntLiteral,     //5, 100, 200
-        FloatLiteral,   //3.14
-        CharLiteral,    //'n', 'c'
-        StringLiteral,  //"last", "TRUE"
+        IntLiteral,
+        FloatLiteral,
+        CharLiteral,
+        StringLiteral,
 
-        Identifier,     //user-defined names
+        Identifier,
 
         // RESERVED WORDS
-        Script,         //SCRIPT
-        Area,           //AREA
-        Start,          //START
-        End,            //END
+        Script,
+        Area,
+        Start,
+        End,
 
         Declare,
 
@@ -25,43 +25,43 @@ namespace LEXOR
 
         // I/O
         Print,
-        Scan,           // SCAN: x, y   (reads comma-separated input)
+        Scan,
 
         // Assignment
-        Assign,         // =   (chained assignment allowed: x=y=4)
+        Assign,
 
         // Arithmetic
-        Plus,           // +
-        Minus,          // -
-        Star,           // *
-        Slash,          // /
-        Percent,        // %   (modulo; a double %% is a comment instead)
+        Plus,
+        Minus,
+        Star,
+        Slash,
+        Percent,
 
-        // Comparison (the spec lists these under arithmetic operators)
-        GreaterThan,            // >
-        LessThan,               // <
-        GreaterThanOrEqual,     // >=
-        LessThanOrEqual,        // <=
-        Equal,                  // ==  (a single = is Assign)
-        NotEqual,               // <>
+        // Comparison
+        GreaterThan,
+        LessThan,
+        GreaterThanOrEqual,
+        LessThanOrEqual,
+        Equal,
+        NotEqual,
 
-        // Logical (word-form reserved words, operands must be BOOL)
-        And,            // AND
-        Or,             // OR
-        Not,            // NOT
+        // Logical
+        And,
+        Or,
+        Not,
 
         // Punctuations
-        LeftParenthesis,    // (   (grouping)
-        RightParenthesis,   // )
-        Comma,          // ,   (DECLARE lists)
-        Colon,          // :   (after PRINT)
-        Ampersand,      // &   (concatenator)
-        Dollar,         // $   (newline / carriage return)
-        Escape,          //[#] [[] []]  — escape code, lexeme holds the unwrapped char
+        LeftParenthesis,
+        RightParenthesis,
+        Comma,
+        Colon,
+        Ampersand,
+        Dollar,
+        Escape,
 
         // Control
         Unknown,
-        EndOfLine,      //end of line
-        EndOfFile,      //end of file
+        EndOfLine,
+        EndOfFile,
     }
 }

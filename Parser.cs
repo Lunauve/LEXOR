@@ -26,12 +26,6 @@ namespace LEXOR
             _tokens = tokens;
         }
 
-        // Entry point. The whole program, top to bottom:
-        //   SCRIPT AREA
-        //   START SCRIPT
-        //     DECLARE ...
-        //     <statement>
-        //   END SCRIPT
         public ScriptProgram Parse()
         {
             ConsumeKeywordPair(TokenType.Script, TokenType.Area, "SCRIPT AREA");
@@ -54,7 +48,6 @@ namespace LEXOR
             ConsumeKeywordPair(TokenType.End, TokenType.Script, "END SCRIPT");
             ConsumeEndOfLine("'END SCRIPT'");
 
-            // handle if anything comes after END SCRIPT
             if (!IsAtEnd())
             {
                 throw Error(Peek(), "Unexpected code after 'END SCRIPT'.");
@@ -63,7 +56,6 @@ namespace LEXOR
             return new ScriptProgram(declarations, statements);
         }
 
-        // DECLARE <type> <name>[=<expression>], <name>[=<expression>], ...
         private DeclarationStatement ParseDeclaration()
         {
             Consume(TokenType.Declare, "Expected 'DECLARE'.");
@@ -115,8 +107,6 @@ namespace LEXOR
             return new PrintStatement(value);
         }
 
-        // SCAN: <name>[, <name>]*   Only plain variable names, no expressions.
-        // Whether each name is declared is checked when it runs, same as assignment.
         private Statement ParseScanStatement()
         {
             Token keyword = Previous();
@@ -182,8 +172,6 @@ namespace LEXOR
             return expression;
         }
 
-        // OR : the loosest logical operator, so a AND b OR c AND d parses as
-        // (a AND b) OR (c AND d). Left-associative: a OR b OR c = (a OR b) OR c.
         private Expression ParseOr()
         {
             Expression expression = ParseAnd();
