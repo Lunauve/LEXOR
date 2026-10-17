@@ -198,7 +198,6 @@ namespace LEXOR
             return expression;
         }
 
-        // AND : binds tighter than OR, looser than NOT. Left-associative.
         private Expression ParseAnd()
         {
             Expression expression = ParseNot();
@@ -213,9 +212,6 @@ namespace LEXOR
             return expression;
         }
 
-        // NOT : a prefix operator, so it is an "if" instead of a "while" loop,
-        // and it calls itself so NOT NOT a works. It sits above comparison, so
-        // NOT a < b means NOT (a < b): the comparison is built first, then negated.
         private Expression ParseNot()
         {
             if (Match(TokenType.Not))
@@ -228,9 +224,6 @@ namespace LEXOR
             return ParseComparison();
         }
 
-        // > < >= <= == <> : all six share one level, looser than + and -, so
-        // a + 1 < b * 2 compares the two sums. Left-associative like the others,
-        // so a < b < c parses as (a < b) < c (the interpreter rejects BOOL < INT).
         private Expression ParseComparison()
         {
             Expression expression = ParseAdditive();
@@ -247,7 +240,6 @@ namespace LEXOR
             return expression;
         }
 
-        // + and - : lower precedence than * / %, left-associative (a - b - c = (a - b) - c).
         private Expression ParseAdditive()
         {
             Expression expression = ParseMultiplicative();
@@ -262,7 +254,6 @@ namespace LEXOR
             return expression;
         }
 
-        // * / % : bind tighter than + and -, left-associative.
         private Expression ParseMultiplicative()
         {
             Expression expression = ParseUnary();
@@ -289,13 +280,11 @@ namespace LEXOR
             return ParsePrimary();
         }
 
-        // The atoms of an expression.
         private Expression ParsePrimary()
         {
             if (Match(TokenType.IntLiteral, TokenType.FloatLiteral,
                       TokenType.CharLiteral, TokenType.StringLiteral))
             {
-                // any int assignment that is bigger than 4bytes has a null Flag
                 if (Previous().Literal == null)
                 {
                     throw Error(Previous(), $"INT literal {Previous().Lexeme} is out of range.");
@@ -308,7 +297,6 @@ namespace LEXOR
                 return new VariableExpression(Previous());
             }
 
-            // ( ) restarts at the loosest level, so anything can go inside
             if (Match(TokenType.LeftParenthesis))
             {
                 Expression inner = ParseExpression();
@@ -316,13 +304,11 @@ namespace LEXOR
                 return new GroupingExpression(inner);
             }
 
-            // dollar signifies new line
             if (Match(TokenType.Dollar))
             {
                 return new LiteralExpression("\n");
             }
 
-            // [] will escape the reserved characters (eg, [, ], (, ), etc)
             if (Match(TokenType.Escape))
             {
                 return new LiteralExpression(Previous().Lexeme);
@@ -340,7 +326,6 @@ namespace LEXOR
             return $"Expected an expression, but found '{token.Lexeme}'.";
         }
 
-        // cursor for parser
         private Token Peek() => _tokens[_current];
 
         private Token Previous() => _tokens[_current - 1];
@@ -353,7 +338,6 @@ namespace LEXOR
             return Previous();
         }
 
-        // decision helpers
         private bool Check(TokenType type)
         {
             if (IsAtEnd()) return false;
@@ -379,20 +363,17 @@ namespace LEXOR
             throw Error(Peek(), message);
         }
 
-        // consume line end
         private void ConsumeEndOfLine(string afterWhat)
         {
             Consume(TokenType.EndOfLine, $"Expected end of line after {afterWhat}.");
         }
 
-        // consume SCRIPT AREA, START SCRIPT, END SCRIPT
         private void ConsumeKeywordPair(TokenType first, TokenType second, string phrase)
         {
             Consume(first, $"Expected '{phrase}'.");
             Consume(second, $"Expected '{phrase}'.");
         }
 
-        // throw error
         private static ParseException Error(Token token, string message)
         {
             return new ParseException(token, message);

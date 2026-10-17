@@ -29,12 +29,8 @@ namespace LEXOR
             component_error_log.Items.Add(row);
         }
 
-        // Set while a SCAN is waiting for the user to press Enter; null otherwise.
         private TaskCompletionSource<string> _pendingScan;
 
-        // Called by the interpreter on its worker thread. Shows what has been printed
-        // so far (so a PRINT prompt is visible), enables the input box, then blocks
-        // that thread until component_scan_text_KeyDown hands over the line.
         private string ReadScanInput(StringWriter output)
         {
             TaskCompletionSource<string> pending = new TaskCompletionSource<string>();
@@ -54,7 +50,7 @@ namespace LEXOR
             {
                 return;
             }
-            e.SuppressKeyPress = true; // no "ding" on Enter in a single-line TextBox
+            e.SuppressKeyPress = true;
 
             TaskCompletionSource<string> pending = _pendingScan;
             _pendingScan = null;
@@ -80,9 +76,6 @@ namespace LEXOR
             {
                 Parser parser = new Parser(tokens);
                 program = parser.Parse();
-
-                //for debugging only
-                //component_box_tree.Text = AstPrinter.Print(program);
             }
             catch (ParseException exception)
             {
@@ -92,11 +85,6 @@ namespace LEXOR
                 return;
             }
 
-            // The interpreter runs off the UI thread so a SCAN can wait for input
-            // while the window stays responsive. RUN is disabled until it finishes.
-            // The runtime error is caught inside the worker and handed back as a value:
-            // if it were thrown out of Task.Run, the Visual Studio debugger would stop
-            // on it as "user-unhandled" instead of letting it reach the error log.
             StringWriter output = new StringWriter();
             component_button_RUN.Enabled = false;
             Interpreter interpreter = new Interpreter(output, () => ReadScanInput(output));

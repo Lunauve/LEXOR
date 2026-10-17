@@ -33,8 +33,6 @@ namespace LEXOR
 
         private readonly TextWriter _output;
 
-        // Called once per SCAN to get one line of input. The GUI supplies it, and
-        // it blocks until the user presses Enter, so Execute must not run on the UI thread.
         private readonly Func<string>? _readInput;
 
         private readonly Dictionary<string, Variable> _variables =
@@ -84,9 +82,6 @@ namespace LEXOR
             }
         }
 
-        // One SCAN reads one line: the values separated by commas, one per variable,
-        // in order. Every value is checked before any is stored, so bad input
-        // leaves all the variables unchanged.
         private void ExecuteScan(ScanStatement scan)
         {
             var variables = new List<Variable>();
@@ -120,9 +115,6 @@ namespace LEXOR
             }
         }
 
-        // Input is typed as a raw value, without the quotes a literal needs in code:
-        // 5, -2.5, c, TRUE. INT accepts no decimal point; FLOAT accepts a whole
-        // number (widened, like assignment). BOOL is case-sensitive, like assignment.
         private static object ParseInput(string text, TokenType dataType, Token name)
         {
             switch (dataType)
@@ -232,9 +224,6 @@ namespace LEXOR
             return stored;
         }
 
-        // + and - work on numbers only. Negating int.MinValue doesn't fit in an INT,
-        // so it's checked and reported as overflow. NOT shares this node but
-        // works on BOOLs, so it goes to its own method first.
         private object EvaluateUnary(UnaryExpression unary)
         {
             object operand = Evaluate(unary.Operand);
@@ -267,8 +256,6 @@ namespace LEXOR
             }
         }
 
-        // NOT flips a BOOL. A "TRUE"/"FALSE" string counts as a BOOL (TryGetBool),
-        // the same as when it's assigned to a BOOL variable.
         private static object EvaluateNot(Token notOperator, object operand)
         {
             if (!TryGetBool(operand, out bool value))
@@ -278,10 +265,6 @@ namespace LEXOR
             return !value;
         }
 
-        // AND / OR short-circuit: the left side is evaluated first, and if it
-        // already decides the answer (FALSE for AND, TRUE for OR) the right side
-        // is never evaluated. So FALSE AND x skips x completely, including any
-        // error x would have caused.
         private object EvaluateLogical(LogicalExpression logical)
         {
             Token operatorToken = logical.Operator;
@@ -295,7 +278,6 @@ namespace LEXOR
             if (isAnd && !left) return false;
             if (!isAnd && left) return true;
 
-            // The left side didn't decide it, so the answer is the right side.
             if (!TryGetBool(Evaluate(logical.Right), out bool right))
             {
                 throw LogicalOperandError(operatorToken);
@@ -306,9 +288,6 @@ namespace LEXOR
         private static RuntimeException LogicalOperandError(Token operatorToken) =>
             Error(operatorToken, $"'{operatorToken.Lexeme}' needs BOOL operands.");
 
-        // Comparisons go to Compare. Arithmetic works on numbers only: INT op INT
-        // stays INT; if either side is a FLOAT the result is FLOAT. Left side is
-        // evaluated before the right.
         private object EvaluateBinary(BinaryExpression binary)
         {
             object left = Evaluate(binary.Left);
@@ -334,9 +313,6 @@ namespace LEXOR
             return FloatArithmetic(operatorToken, ToFloat(left), ToFloat(right));
         }
 
-        // checked so a result past 4 bytes is an error instead of wrapping around.
-        // C# / and % on ints already truncate toward zero. int.MinValue / -1 also
-        // overflows, which the same catch reports.
         private object IntegerArithmetic(Token operatorToken, int left, int right)
         {
             if ((operatorToken.Type == TokenType.Slash || operatorToken.Type == TokenType.Percent) && right == 0)
@@ -362,7 +338,6 @@ namespace LEXOR
             }
         }
 
-        // FLOAT division by zero would give Infinity/NaN in C#; LEXOR treats it as an error like INT.
         private object FloatArithmetic(Token operatorToken, float left, float right)
         {
             if ((operatorToken.Type == TokenType.Slash || operatorToken.Type == TokenType.Percent) && right == 0f)
@@ -389,12 +364,6 @@ namespace LEXOR
         private static bool IsEquality(TokenType type) =>
             type == TokenType.Equal || type == TokenType.NotEqual;
 
-        // Every comparison returns a BOOL. Which pairs may be compared:
-        //   number vs number - all six (INT vs INT exactly; mixed with FLOAT, as FLOAT)
-        //   CHAR vs CHAR     - all six, by character code ('a' < 'b')
-        //   BOOL vs BOOL     - == and <> only (TRUE isn't "bigger" than FALSE)
-        //   text vs text     - == and <> only, case-sensitive
-        // Any other mix (INT vs CHAR, BOOL vs "TRUE", ...) is an error.
         private object Compare(Token operatorToken, object left, object right)
         {
             if (left is int leftInteger && right is int rightInteger)
@@ -427,7 +396,6 @@ namespace LEXOR
                 $"cannot compare {DescribeType(left)} with {DescribeType(right)}.");
         }
 
-        // Turns a CompareTo result (negative / zero / positive) into the operator's answer.
         private static bool ApplyComparison(Token operatorToken, int order)
         {
             switch (operatorToken.Type)
@@ -442,8 +410,6 @@ namespace LEXOR
             }
         }
 
-        // Safety net so an operator the evaluator doesn't handle is reported,
-        // never silently computed as some other operator.
         private static RuntimeException UnsupportedOperator(Token operatorToken) =>
             Error(operatorToken, $"operator '{operatorToken.Lexeme}' is not supported yet.");
 
@@ -538,7 +504,6 @@ namespace LEXOR
             }
         }
 
-        // helper lokking up variable with its value
         private Variable LookUp(Token name)
         {
             if (!_variables.TryGetValue(name.Lexeme, out Variable? variable))

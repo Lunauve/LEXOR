@@ -14,7 +14,6 @@ namespace LEXOR
 
     public sealed record PrintStatement(Expression Value) : Statement;
 
-    // SCAN: x, y   Keyword is kept so input errors can report the line.
     public sealed record ScanStatement(Token Keyword, IReadOnlyList<Token> Variables) : Statement;
 
     public sealed record ScriptProgram(

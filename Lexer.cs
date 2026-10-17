@@ -70,8 +70,6 @@ namespace LEXOR
                 case '&': AddToken(TokenType.Ampersand); break;
                 case ',': AddToken(TokenType.Comma); break;
                 case '$': AddToken(TokenType.Dollar); break;
-                // two-char operators are checked first (maximal munch), so
-                // "==" is one Equal token, not two Assigns
                 case '=': AddToken(Match('=') ? TokenType.Equal : TokenType.Assign); break;
                 case '>': AddToken(Match('=') ? TokenType.GreaterThanOrEqual : TokenType.GreaterThan); break;
                 case '<':
@@ -87,8 +85,6 @@ namespace LEXOR
                 case ')': AddToken(TokenType.RightParenthesis); break;
                 case '[': ScanEscape(); break;
 
-                // %% starts a comment that runs to the end of the line;
-                // a single % is the modulo operator
                 case '%':
                     if (Match('%'))
                     {
@@ -129,20 +125,19 @@ namespace LEXOR
         {
             if (IsAtEnd())
             {
-                AddToken(TokenType.Unknown); // a lone '[' at end of input
+                AddToken(TokenType.Unknown);
                 return;
             }
 
-            char inner = Advance(); // the escaped character itself
+            char inner = Advance();
 
             if (Peek() == ']')
             {
-                Advance(); // consume the closing ']'
+                Advance();
                 _tokens.Add(new Token(TokenType.Escape, inner.ToString(), null, _line));
             }
             else
             {
-                // Malformed: more than one char, or no closing bracket.
                 AddToken(TokenType.Unknown);
             }
         }
