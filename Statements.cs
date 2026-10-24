@@ -16,6 +16,12 @@ namespace LEXOR
 
     public sealed record ScanStatement(Token Keyword, IReadOnlyList<Token> Variables) : Statement;
 
+    public sealed record IfStatement(
+        Token Keyword,
+        Expression Condition,
+        IReadOnlyList<Statement> ThenBranch,
+        IReadOnlyList<Statement>? ElseBranch) : Statement;
+
     public sealed record ScriptProgram(
         IReadOnlyList<DeclarationStatement> Declarations,
         IReadOnlyList<Statement> Statements);

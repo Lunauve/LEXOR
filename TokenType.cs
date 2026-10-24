@@ -27,6 +27,9 @@ namespace LEXOR
         Print,
         Scan,
 
+        If,
+        Else,
+
         // Assignment
         Assign,
 

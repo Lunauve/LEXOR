@@ -29,6 +29,8 @@ namespace LEXOR
                 { "BOOL", TokenType.Bool },
                 { "PRINT", TokenType.Print },
                 { "SCAN", TokenType.Scan },
+                { "IF", TokenType.If },
+                { "ELSE", TokenType.Else },
                 { "AND", TokenType.And },
                 { "OR", TokenType.Or },
                 { "NOT", TokenType.Not },

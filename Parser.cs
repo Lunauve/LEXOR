@@ -96,6 +96,18 @@ namespace LEXOR
                 return ParseScanStatement();
             }
 
+            if (Match(TokenType.If))
+            {
+                return ParseIfStatement();
+            }
+
+            // A legal ELSE is consumed by ParseIfStatement right after its END IF,
+            // so one that reaches here has no IF to belong to.
+            if (Check(TokenType.Else))
+            {
+                throw Error(Peek(), "'ELSE' without a matching 'IF'.");
+            }
+
             return ParseExpressionStatement();
         }
 
@@ -121,6 +133,68 @@ namespace LEXOR
 
             ConsumeEndOfLine("SCAN statement");
             return new ScanStatement(keyword, variables);
+        }
+
+        // IF (<BOOL expression>)
+        // START IF
+        //   <statements>
+        // END IF
+        // [ELSE IF (<BOOL expression>) START IF ... END IF]*
+        // [ELSE START IF ... END IF]
+        //
+        // The IF keyword has already been matched. ELSE IF is not a node of its
+        // own: the rest of the chain is parsed by recursion and becomes the only
+        // statement of the else branch, so any length of chain and any depth of
+        // nesting fall out of the same rule.
+        private Statement ParseIfStatement()
+        {
+            Token keyword = Previous();
+
+            // The parentheses belong to the IF syntax itself (as the spec writes
+            // it), so they are consumed here rather than parsed as a grouping.
+            Consume(TokenType.LeftParenthesis, "Expected '(' after 'IF'.");
+            Expression condition = ParseExpression();
+            Consume(TokenType.RightParenthesis, "Expected ')' after the IF condition.");
+            ConsumeEndOfLine("IF condition");
+
+            List<Statement> thenBranch = ParseIfBlock();
+
+            List<Statement>? elseBranch = null;
+            if (Match(TokenType.Else))
+            {
+                if (Match(TokenType.If))
+                {
+                    elseBranch = new List<Statement> { ParseIfStatement() };
+                }
+                else
+                {
+                    ConsumeEndOfLine("'ELSE'");
+                    elseBranch = ParseIfBlock();
+                }
+            }
+
+            return new IfStatement(keyword, condition, thenBranch, elseBranch);
+        }
+
+        // START IF / <statements> / END IF. Bodies are made of ordinary
+        // statements, so nested IFs come through ParseStatement. The IsAtEnd
+        // check stops a missing END IF from looping forever; that case instead
+        // fails at whatever END comes next (usually END SCRIPT) with
+        // "Expected 'END IF'.".
+        private List<Statement> ParseIfBlock()
+        {
+            ConsumeKeywordPair(TokenType.Start, TokenType.If, "START IF");
+            ConsumeEndOfLine("'START IF'");
+
+            var statements = new List<Statement>();
+            while (!Check(TokenType.End) && !IsAtEnd())
+            {
+                statements.Add(ParseStatement());
+            }
+
+            ConsumeKeywordPair(TokenType.End, TokenType.If, "END IF");
+            ConsumeEndOfLine("'END IF'");
+            return statements;
         }
 
         private Statement ParseExpressionStatement()

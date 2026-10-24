@@ -131,6 +131,19 @@ namespace LEXOR
                     break;
                 }
 
+                case IfStatement ifStatement:
+                {
+                    string childIndent = WriteLine(output, indent, isLast, "IfStatement");
+                    string conditionIndent = WriteLine(output, childIndent, false, "Condition");
+                    WriteExpression(output, conditionIndent, true, ifStatement.Condition);
+                    WriteGroup(output, childIndent, ifStatement.ElseBranch == null, "Then", ifStatement.ThenBranch, WriteStatement);
+                    if (ifStatement.ElseBranch != null)
+                    {
+                        WriteGroup(output, childIndent, true, "Else", ifStatement.ElseBranch, WriteStatement);
+                    }
+                    break;
+                }
+
                 default:
                     WriteLine(output, indent, isLast, $"<unknown statement {statement.GetType().Name}>");
                     break;

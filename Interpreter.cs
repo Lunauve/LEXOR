@@ -77,8 +77,42 @@ namespace LEXOR
                     ExecuteScan(scan);
                     break;
 
+                case IfStatement ifStatement:
+                    ExecuteIf(ifStatement);
+                    break;
+
                 default:
                     throw new InvalidOperationException($"Unhandled statement type {statement.GetType().Name}.");
+            }
+        }
+
+        // The condition must be a BOOL. A "TRUE"/"FALSE" string counts, the same
+        // as for AND/OR/NOT. Only the chosen branch runs, so an error inside the
+        // other branch is never reached. An ELSE IF arrives as an else branch
+        // holding one nested IfStatement, so it needs no extra handling here.
+        private void ExecuteIf(IfStatement ifStatement)
+        {
+            object value = Evaluate(ifStatement.Condition);
+            if (!TryGetBool(value, out bool condition))
+            {
+                throw Error(ifStatement.Keyword,
+                    $"'{ifStatement.Keyword.Lexeme}' needs a BOOL condition, not {DescribeType(value)}.");
+            }
+
+            IReadOnlyList<Statement>? branch = condition ? ifStatement.ThenBranch : ifStatement.ElseBranch;
+            if (branch != null)
+            {
+                ExecuteBlock(branch);
+            }
+        }
+
+        // Blocks share the one flat variable table (all DECLAREs are at the
+        // top), so running a block is just running its statements in order.
+        private void ExecuteBlock(IReadOnlyList<Statement> statements)
+        {
+            foreach (Statement statement in statements)
+            {
+                ExecuteStatement(statement);
             }
         }
 
