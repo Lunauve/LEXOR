@@ -65,7 +65,7 @@
     <Compile Include="Parser.cs" />
     <Compile Include="Interpreter.cs" />
     <Compile Include="AstPrinter.cs" />
-    <Compile Include="CodeEditorTextBox.cs" />
+    <Compile Include="CodeEditorPasteHandler.cs" />
     <Compile Include="IsExternalInit.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Form1.resx">
