@@ -9,9 +9,14 @@ namespace LEXOR
 {
     public partial class Form1 : Form
     {
+        private readonly CodeEditorPasteHandler _codeEditorPasteHandler;
+
         public Form1()
         {
             InitializeComponent();
+
+            //keep line breaks and tabs when code is pasted into the editor
+            _codeEditorPasteHandler = new CodeEditorPasteHandler(component_code_editor);
 
             //AST for debugging
             component_box_tree.Font = new Font("Consolas", 9.75F);

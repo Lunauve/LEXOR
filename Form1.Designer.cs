@@ -40,14 +40,16 @@
             // 
             // component_code_editor
             // 
+            this.component_code_editor.AcceptsReturn = true;
             this.component_code_editor.AcceptsTab = true;
             this.component_code_editor.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.component_code_editor.Location = new System.Drawing.Point(17, 19);
             this.component_code_editor.Multiline = true;
             this.component_code_editor.Name = "component_code_editor";
-            this.component_code_editor.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this.component_code_editor.ScrollBars = System.Windows.Forms.ScrollBars.Both;
             this.component_code_editor.Size = new System.Drawing.Size(394, 530);
             this.component_code_editor.TabIndex = 0;
+            this.component_code_editor.WordWrap = false;
             // 
             // component_console
             // 
