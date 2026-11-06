@@ -40,8 +40,7 @@ below.
 
 **Phase: increment 4 (due 2026-11-07) on branch `2026-1107`. Increments 1–3
 are done. `FOR` and `REPEAT WHEN` are implemented (uncommitted as of
-2026-11-06); `tests/increment4_*.txt` is not written yet — don't create it
-until the user asks.**
+2026-11-06); tests are in `tests/increment4_test_cases.txt`.**
 
 On 2026-10-03 the full increment-1 build was cut back on purpose (commits
 `e5c4ec9` "dumbed down parser and interpreter" and `7d3d4fa` "removed stuffs
@@ -66,7 +65,7 @@ current increment lists.
 - **Increment 3 — October 24, 2026:** can execute `IF` and `IF ELSE` control
   structures, including nested. **DONE** (`f568f62`; IF / ELSE IF / ELSE).
 - **Increment 4 — November 7, 2026:** can execute `FOR` loop and `REPEAT WHEN`,
-  including nested. **DONE** (uncommitted as of 2026-11-06; tests pending).
+  including nested. **DONE** (uncommitted as of 2026-11-07).
 
 **Increment 1 scope:** program structure (`SCRIPT AREA` / `START SCRIPT` /
 `END SCRIPT`), `DECLARE`, chained assignment, `PRINT` (with `&`, `$`, escapes),
@@ -162,6 +161,11 @@ What is in the code now:
   - `tests/increment1_simple_test_cases.txt` — 5 GOOD and 5 BAD short
     programs. For a BAD case, only the error kind and line number are fixed.
   - `tests/increment3_test_cases.txt` — IF / ELSE IF / ELSE cases.
+  - `tests/increment4_test_cases.txt` — 81 FOR / REPEAT WHEN cases (levels
+    0–7: each loop alone, nesting, with IF, with SCAN/FLOAT/CHAR, parse
+    errors, runtime errors and the 1000-pass limit, reserved words). An
+    `---- INPUT ----` section has one line per SCAN. Separators are `|`, not
+    trailing spaces (the editor tools strip trailing spaces).
 
 Interpreter decisions (all [PROPOSED] expectations in the test file were
 adopted; keep them when extending):
@@ -201,8 +205,7 @@ adopted; keep them when extending):
   project; raise it only if the instructor asks) is a runtime error
   `'FOR' loop ran more than 1000 times; it may never end.`
 
-Next: write `tests/increment4_*.txt` (FOR / REPEAT WHEN, nested) — only when
-the user asks.
+Next: nothing planned for increment 4 beyond committing it.
 
 Parser decisions (keep them when extending the parser):
 - **Stop at the first error.** No resynchronizing.

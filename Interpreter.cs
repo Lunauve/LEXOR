@@ -94,8 +94,9 @@ namespace LEXOR
             }
         }
 
-        // The run happens on the GUI thread, so a loop that never ends would
-        // freeze the window. Past this many passes it is reported as an error.
+        // A loop that never ends would leave RUN disabled forever. Past this many
+        // passes it is reported as an error. Kept small on purpose for a class
+        // project; raise it if the instructor asks.
         private const int MaximumLoopPasses = 1_000;
 
         private void ExecuteIf(IfStatement ifStatement)
