@@ -144,10 +144,42 @@ namespace LEXOR
                     break;
                 }
 
+                case ForStatement forStatement:
+                {
+                    string childIndent = WriteLine(output, indent, isLast, "ForStatement");
+                    WriteOptionalPart(output, childIndent, "Initialization", forStatement.Initialization);
+                    WriteOptionalPart(output, childIndent, "Condition", forStatement.Condition);
+                    WriteOptionalPart(output, childIndent, "Update", forStatement.Update);
+                    WriteGroup(output, childIndent, true, "Body", forStatement.Body, WriteStatement);
+                    break;
+                }
+
+                case RepeatStatement repeat:
+                {
+                    string childIndent = WriteLine(output, indent, isLast, "RepeatStatement");
+                    string conditionIndent = WriteLine(output, childIndent, false, "Condition");
+                    WriteExpression(output, conditionIndent, true, repeat.Condition);
+                    WriteGroup(output, childIndent, true, "Body", repeat.Body, WriteStatement);
+                    break;
+                }
+
                 default:
                     WriteLine(output, indent, isLast, $"<unknown statement {statement.GetType().Name}>");
                     break;
             }
+        }
+
+        // A FOR header part that may be left empty.
+        private static void WriteOptionalPart(StringBuilder output, string indent, string label, Expression? part)
+        {
+            if (part == null)
+            {
+                WriteLine(output, indent, false, $"{label} (empty)");
+                return;
+            }
+
+            string partIndent = WriteLine(output, indent, false, label);
+            WriteExpression(output, partIndent, true, part);
         }
 
         // ---- Expressions -------------------------------------------------------

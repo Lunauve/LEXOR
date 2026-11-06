@@ -29,6 +29,9 @@ namespace LEXOR
 
         If,
         Else,
+        For,
+        Repeat,
+        When,
 
         // Assignment
         Assign,

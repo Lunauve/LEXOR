@@ -81,25 +81,89 @@ namespace LEXOR
                     ExecuteIf(ifStatement);
                     break;
 
+                case ForStatement forStatement:
+                    ExecuteFor(forStatement);
+                    break;
+
+                case RepeatStatement repeat:
+                    ExecuteRepeat(repeat);
+                    break;
+
                 default:
                     throw new InvalidOperationException($"Unhandled statement type {statement.GetType().Name}.");
             }
         }
 
+        // The run happens on the GUI thread, so a loop that never ends would
+        // freeze the window. Past this many passes it is reported as an error.
+        private const int MaximumLoopPasses = 1_000;
+
         private void ExecuteIf(IfStatement ifStatement)
         {
-            object value = Evaluate(ifStatement.Condition);
-            if (!TryGetBool(value, out bool condition))
-            {
-                throw Error(ifStatement.Keyword,
-                    $"'{ifStatement.Keyword.Lexeme}' needs a BOOL condition, not {DescribeType(value)}.");
-            }
-
+            bool condition = EvaluateCondition(ifStatement.Keyword, ifStatement.Condition);
             IReadOnlyList<Statement>? branch = condition ? ifStatement.ThenBranch : ifStatement.ElseBranch;
             if (branch != null)
             {
                 ExecuteBlock(branch);
             }
+        }
+
+        // The initialization runs once; then the condition is checked before
+        // every pass and the update runs after every pass. An empty part is
+        // skipped, and an empty condition counts as TRUE.
+        private void ExecuteFor(ForStatement forStatement)
+        {
+            if (forStatement.Initialization != null)
+            {
+                Evaluate(forStatement.Initialization);
+            }
+
+            int passes = 0;
+            while (forStatement.Condition == null
+                || EvaluateCondition(forStatement.Keyword, forStatement.Condition))
+            {
+                CountPass(forStatement.Keyword, ref passes);
+                ExecuteBlock(forStatement.Body);
+                if (forStatement.Update != null)
+                {
+                    Evaluate(forStatement.Update);
+                }
+            }
+        }
+
+        // A while loop: the condition is checked before every pass, so a body
+        // whose condition starts false never runs.
+        private void ExecuteRepeat(RepeatStatement repeat)
+        {
+            int passes = 0;
+            while (EvaluateCondition(repeat.Keyword, repeat.Condition))
+            {
+                CountPass(repeat.Keyword, ref passes);
+                ExecuteBlock(repeat.Body);
+            }
+        }
+
+        private void CountPass(Token keyword, ref int passes)
+        {
+            passes++;
+            if (passes > MaximumLoopPasses)
+            {
+                throw Error(keyword,
+                    $"'{keyword.Lexeme}' loop ran more than {MaximumLoopPasses} times; it may never end.");
+            }
+        }
+
+        // IF, FOR and REPEAT WHEN all need a BOOL condition. A "TRUE"/"FALSE"
+        // string counts, the same as for AND/OR/NOT.
+        private bool EvaluateCondition(Token keyword, Expression conditionExpression)
+        {
+            object value = Evaluate(conditionExpression);
+            if (!TryGetBool(value, out bool condition))
+            {
+                throw Error(keyword, $"'{keyword.Lexeme}' needs a BOOL condition, not {DescribeType(value)}.");
+            }
+
+            return condition;
         }
 
         private void ExecuteBlock(IReadOnlyList<Statement> statements)

@@ -22,6 +22,18 @@ namespace LEXOR
         IReadOnlyList<Statement> ThenBranch,
         IReadOnlyList<Statement>? ElseBranch) : Statement;
 
+    public sealed record ForStatement(
+        Token Keyword,
+        Expression? Initialization,
+        Expression? Condition,
+        Expression? Update,
+        IReadOnlyList<Statement> Body) : Statement;
+
+    public sealed record RepeatStatement(
+        Token Keyword,
+        Expression Condition,
+        IReadOnlyList<Statement> Body) : Statement;
+
     public sealed record ScriptProgram(
         IReadOnlyList<DeclarationStatement> Declarations,
         IReadOnlyList<Statement> Statements);

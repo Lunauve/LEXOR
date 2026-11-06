@@ -101,6 +101,16 @@ namespace LEXOR
                 return ParseIfStatement();
             }
 
+            if (Match(TokenType.For))
+            {
+                return ParseForStatement();
+            }
+
+            if (Match(TokenType.Repeat))
+            {
+                return ParseRepeatStatement();
+            }
+
             if (Check(TokenType.Else))
             {
                 throw Error(Peek(), "'ELSE' without a matching 'IF'.");
@@ -142,7 +152,7 @@ namespace LEXOR
             Consume(TokenType.RightParenthesis, "Expected ')' after the IF condition.");
             ConsumeEndOfLine("IF condition");
 
-            List<Statement> thenBranch = ParseIfBlock();
+            List<Statement> thenBranch = ParseBlock(TokenType.If, "IF");
 
             List<Statement>? elseBranch = null;
             if (Match(TokenType.Else))
@@ -154,17 +164,78 @@ namespace LEXOR
                 else
                 {
                     ConsumeEndOfLine("'ELSE'");
-                    elseBranch = ParseIfBlock();
+                    elseBranch = ParseBlock(TokenType.If, "IF");
                 }
             }
 
             return new IfStatement(keyword, condition, thenBranch, elseBranch);
         }
 
-        private List<Statement> ParseIfBlock()
+        // FOR (<initialization>, <BOOL expression>, <update>)
+        // START FOR
+        //   <statements>
+        // END FOR
+        //
+        // Any of the three parts may be left empty, like C's for (;;): FOR (,,)
+        // loops until the pass limit. When present, initialization and update
+        // must be assignments, e.g. FOR (i=1, i<=5, i=i+1). Commas end each
+        // part because the expression grammar has no comma operator.
+        private Statement ParseForStatement()
         {
-            ConsumeKeywordPair(TokenType.Start, TokenType.If, "START IF");
-            ConsumeEndOfLine("'START IF'");
+            Token keyword = Previous();
+
+            Consume(TokenType.LeftParenthesis, "Expected '(' after 'FOR'.");
+            Expression? initialization = Check(TokenType.Comma) ? null : ParseForAssignment("initialization");
+            Consume(TokenType.Comma, "Expected ',' after the FOR initialization.");
+            Expression? condition = Check(TokenType.Comma) ? null : ParseExpression();
+            Consume(TokenType.Comma, "Expected ',' after the FOR condition.");
+            Expression? update = Check(TokenType.RightParenthesis) ? null : ParseForAssignment("update");
+            Consume(TokenType.RightParenthesis, "Expected ')' after the FOR update.");
+            ConsumeEndOfLine("FOR header");
+
+            List<Statement> body = ParseBlock(TokenType.For, "FOR");
+            return new ForStatement(keyword, initialization, condition, update, body);
+        }
+
+        private Expression ParseForAssignment(string part)
+        {
+            Token start = Peek();
+            Expression expression = ParseExpression();
+            if (expression is not AssignmentExpression)
+            {
+                throw Error(start, $"The FOR {part} must be an assignment.");
+            }
+
+            return expression;
+        }
+
+        // REPEAT WHEN (<BOOL expression>)
+        // START REPEAT
+        //   <statements>
+        // END REPEAT
+        //
+        // REPEAT WHEN is two tokens; REPEAT has been matched, WHEN is required.
+        private Statement ParseRepeatStatement()
+        {
+            Token keyword = Previous();
+
+            Consume(TokenType.When, "Expected 'WHEN' after 'REPEAT'.");
+            Consume(TokenType.LeftParenthesis, "Expected '(' after 'REPEAT WHEN'.");
+            Expression condition = ParseExpression();
+            Consume(TokenType.RightParenthesis, "Expected ')' after the REPEAT WHEN condition.");
+            ConsumeEndOfLine("REPEAT WHEN condition");
+
+            List<Statement> body = ParseBlock(TokenType.Repeat, "REPEAT");
+            return new RepeatStatement(keyword, condition, body);
+        }
+
+        // START <kind> / <statements> / END <kind>, shared by IF, FOR and REPEAT.
+        // Bodies are ordinary statements, so any block nests inside any other.
+        // The IsAtEnd check stops a missing END from looping forever.
+        private List<Statement> ParseBlock(TokenType kind, string name)
+        {
+            ConsumeKeywordPair(TokenType.Start, kind, $"START {name}");
+            ConsumeEndOfLine($"'START {name}'");
 
             var statements = new List<Statement>();
             while (!Check(TokenType.End) && !IsAtEnd())
@@ -172,8 +243,8 @@ namespace LEXOR
                 statements.Add(ParseStatement());
             }
 
-            ConsumeKeywordPair(TokenType.End, TokenType.If, "END IF");
-            ConsumeEndOfLine("'END IF'");
+            ConsumeKeywordPair(TokenType.End, kind, $"END {name}");
+            ConsumeEndOfLine($"'END {name}'");
             return statements;
         }
 

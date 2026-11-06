@@ -38,8 +38,10 @@ below.
 
 ## Current progress
 
-**Phase: rebuilding toward increment 2 (due 2026-10-17), one feature per
-commit, on branch `2026-1017`. Still open: `SCAN`.**
+**Phase: increment 4 (due 2026-11-07) on branch `2026-1107`. Increments 1–3
+are done. `FOR` and `REPEAT WHEN` are implemented (uncommitted as of
+2026-11-06); `tests/increment4_*.txt` is not written yet — don't create it
+until the user asks.**
 
 On 2026-10-03 the full increment-1 build was cut back on purpose (commits
 `e5c4ec9` "dumbed down parser and interpreter" and `7d3d4fa` "removed stuffs
@@ -53,31 +55,30 @@ current increment lists.
 - **Increment 2 — October 17, 2026:**
   1. Can recognize the unary operator. **DONE** (unary `+`/`-` in lexer, parser,
      interpreter — commits `33e05ed`, `25c85bc`).
-  2. Should be able to read input data (`SCAN`). **TODO.**
+  2. Should be able to read input data (`SCAN`). **DONE** (`8e1e2e6`,
+     `6b007cc`).
   3. Should be able to perform arithmetic and logical operations. **DONE.**
      - DONE: arithmetic `+ - * / %` and grouping `( )` (`e007db7`).
      - DONE: relational `> < >= <= == <>` (`89b3b5e`; its message says
        "added logical…", but it actually added the comparisons).
      - DONE: `AND` / `OR` / `NOT` in lexer, parser, interpreter and
-       AstPrinter (uncommitted as of 2026-10-16).
+       AstPrinter (`bc00b53`).
 - **Increment 3 — October 24, 2026:** can execute `IF` and `IF ELSE` control
-  structures, including nested.
+  structures, including nested. **DONE** (`f568f62`; IF / ELSE IF / ELSE).
 - **Increment 4 — November 7, 2026:** can execute `FOR` loop and `REPEAT WHEN`,
-  including nested.
+  including nested. **DONE** (uncommitted as of 2026-11-06; tests pending).
 
 **Increment 1 scope:** program structure (`SCRIPT AREA` / `START SCRIPT` /
 `END SCRIPT`), `DECLARE`, chained assignment, `PRINT` (with `&`, `$`, escapes),
-and the expression grammar. **Excluded until their increment:** all control
-flow — IF / ELSE IF / ELSE (increment 3), FOR / REPEAT WHEN (increment 4).
-Don't add AST nodes, parser rules, or evaluator code for a later increment
-until the user says so.
+and the expression grammar. All four increments are now in scope; don't add
+features beyond the spec unless the user says so.
 
 What is in the code now:
 - `TokenType.cs` — literals (INT/FLOAT/CHAR/STRING), `Identifier`, keywords
-  `SCRIPT AREA START END DECLARE INT FLOAT CHAR BOOL PRINT AND OR NOT`,
-  `Assign`, arithmetic `+ - * / %`, the six comparison operators,
-  `( ) , : & $`, `Escape`, `Unknown`, `EndOfLine`, `EndOfFile`. **Not yet:**
-  `SCAN`, `IF`/`ELSE`/`FOR`/`REPEAT`/`WHEN`.
+  `SCRIPT AREA START END DECLARE INT FLOAT CHAR BOOL PRINT SCAN IF ELSE FOR
+  REPEAT WHEN AND OR NOT`, `Assign`, arithmetic `+ - * / %`, the six
+  comparison operators, `( ) , : & $`, `Escape`, `Unknown`, `EndOfLine`,
+  `EndOfFile`.
 - `Token.cs` — immutable `record Token(TokenType Type, string Lexeme, object?
   Literal, int Line)` with a compact debug `ToString()`.
 - `IsExternalInit.cs` — the `init`/`record` shim (see above).
@@ -88,8 +89,8 @@ What is in the code now:
   pasted from the spec PDF), INT/FLOAT. It emits `EndOfLine` per statement line
   (blank and comment-only lines collapse) and always ends the last line with
   `EndOfLine` before `EndOfFile`. Unrecognized chars become `Unknown` tokens
-  instead of throwing. Words missing from the reserved-word table (currently
-  `SCAN`, `IF`, …) lex as `Identifier`. An INT literal too big for 4
+  instead of throwing. Words missing from the reserved-word table lex as
+  `Identifier`. An INT literal too big for 4
   bytes is emitted as `IntLiteral` with a **null** `Literal`
   (`int.TryParse`). The parser reports it as `INT literal N is out of range.`,
   so the lexer still never throws.
@@ -103,25 +104,36 @@ What is in the code now:
   keep the whole `Token` so errors can report the line.
 - `Statements.cs` — `abstract record Statement`: `DeclarationStatement`
   (+ `VariableDeclaration(Name, Initializer?)`), `ExpressionStatement`,
-  `PrintStatement`; root `ScriptProgram(Declarations, Statements)`. It's named
+  `PrintStatement`, `ScanStatement(Keyword, Variables)`,
+  `IfStatement(Keyword, Condition, ThenBranch, ElseBranch?)` (an ELSE IF is an
+  else branch holding one nested `IfStatement`),
+  `ForStatement(Keyword, Initialization?, Condition?, Update?, Body)`,
+  `RepeatStatement(Keyword, Condition, Body)`; root `ScriptProgram(Declarations, Statements)`. It's named
   `ScriptProgram` because `Program` is taken by the WinForms entry class.
 - `Parser.cs` — Helpers: a forward-only cursor (`Peek`, `Previous`,
   `IsAtEnd`, `Advance`), decision helpers (`Check`, `Match(params)`,
   `Consume`), and LEXOR helpers (`ConsumeEndOfLine`, and `ConsumeKeywordPair`
   to join two-word keywords). `ParseException(Token, message)` is formatted as
   `"Line N: …"`. Grammar rules: `Parse()` → `ParseDeclaration` /
-  `ParseStatement` (PRINT or assignment; a bare non-assignment expression line
+  `ParseStatement` (PRINT, SCAN, IF, FOR, REPEAT or assignment; a stray ELSE
+  is rejected; a bare non-assignment expression line
   is rejected; code after `END SCRIPT` is rejected) → the expression chain.
+  All three block kinds share `ParseBlock(kind, name)` (`START <kind>` …
+  `END <kind>`), so any block nests in any other.
   **Current chain** (= the target chain under "Parser decisions" below):
   `ParseAssignment` → `ParseConcatenation` → `ParseOr` → `ParseAnd` →
   `ParseNot` → `ParseComparison` → `ParseAdditive` → `ParseMultiplicative` →
   `ParseUnary` → `ParsePrimary`.
-- `Interpreter.cs` — `Interpreter(TextWriter output).Execute(ScriptProgram)`
+- `Interpreter.cs` — `Interpreter(TextWriter output, Func<string>? readInput)
+  .Execute(ScriptProgram)` (`readInput` supplies a SCAN line; the GUI passes
+  `ReadScanInput`)
   walks the AST with C# 9 `switch` pattern matching (no visitor). It handles
   every statement and expression node above. `EvaluateBinary` sends the work
   to `IntegerArithmetic` / `FloatArithmetic` / `Compare`. `EvaluateLogical`
   (AND/OR) and `EvaluateNot` (reached from `EvaluateUnary`) use
-  `TryGetBool`, the same helper BOOL assignment uses.
+  `TryGetBool`, the same helper BOOL assignment uses. IF / FOR / REPEAT
+  conditions go through `EvaluateCondition` (same rule, error
+  `'<keyword>' needs a BOOL condition, not <type>.`).
   `RuntimeException(Token, message)` is formatted as `"Line N: …"` and stops
   at the first error. Output written before the error stays in the writer.
 - `AstPrinter.cs` — debug aid that renders the AST as a text tree. It covers
@@ -149,6 +161,7 @@ What is in the code now:
     including the `Parse error:` / `Runtime error:` prefix.
   - `tests/increment1_simple_test_cases.txt` — 5 GOOD and 5 BAD short
     programs. For a BAD case, only the error kind and line number are fixed.
+  - `tests/increment3_test_cases.txt` — IF / ELSE IF / ELSE cases.
 
 Interpreter decisions (all [PROPOSED] expectations in the test file were
 adopted; keep them when extending):
@@ -176,22 +189,20 @@ adopted; keep them when extending):
 - **Output:** PRINT adds no newline; only `$` does. BOOL prints `TRUE`/`FALSE`.
   Numbers use InvariantCulture, so a whole FLOAT prints `3`, not `3.0`. No
   leading space.
+- **Blocks:** only the chosen IF branch runs. Blocks share the one flat
+  variable table.
+- **Loops (user decisions, 2026-11-06):** `REPEAT WHEN` checks its condition
+  before each pass. `FOR (init, cond, update)`: init runs once, cond before
+  each pass, update after each pass. Any FOR part may be empty, like C's
+  `for (;;)` — `FOR (,,)` is legal and an empty condition counts as TRUE.
+  When present, init and update must be assignments (parse error
+  `The FOR initialization must be an assignment.`). A loop that passes more
+  than `MaximumLoopPasses` (= **1000**, kept small on purpose for a class
+  project; raise it only if the instructor asks) is a runtime error
+  `'FOR' loop ran more than 1000 times; it may never end.`
 
-Next (increment 2, due 2026-10-17):
-1. **`SCAN`.** Needs a `Scan` token type and reserved word, a `ScanStatement`
-   (variable list) in `Statements.cs`, a parser rule for
-   `SCAN: <var>[, <var>]*`, an interpreter case that reads comma-separated input
-   and converts each value to the variable's declared type, and a way for the
-   GUI to supply input (the interpreter currently only has an output
-   `TextWriter`). Open decisions (proposed): input via a dialog; wrong type or
-   wrong value count is a runtime error `Line N: …`. Add
-   `tests/increment2_*.txt`.
-
-Later, only when the user says so: increment 3 (2026-10-24) IF / ELSE IF /
-ELSE, nested; increment 4 (2026-11-07) FOR and REPEAT WHEN, nested. Each needs
-AST nodes, parser rules, and interpreter cases. Statements in blocks will need
-to run in a loop/body context, but the variable scope stays flat (all DECLAREs
-are at the top).
+Next: write `tests/increment4_*.txt` (FOR / REPEAT WHEN, nested) — only when
+the user asks.
 
 Parser decisions (keep them when extending the parser):
 - **Stop at the first error.** No resynchronizing.
