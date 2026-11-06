@@ -19,7 +19,7 @@ namespace LEXOR
     public sealed class Parser
     {
         private readonly List<Token> _tokens;
-        private int _current = 0; // index of the next token not yet consumed
+        private int _current = 0;
 
         public Parser(List<Token> tokens)
         {
@@ -101,8 +101,6 @@ namespace LEXOR
                 return ParseIfStatement();
             }
 
-            // A legal ELSE is consumed by ParseIfStatement right after its END IF,
-            // so one that reaches here has no IF to belong to.
             if (Check(TokenType.Else))
             {
                 throw Error(Peek(), "'ELSE' without a matching 'IF'.");
@@ -135,23 +133,10 @@ namespace LEXOR
             return new ScanStatement(keyword, variables);
         }
 
-        // IF (<BOOL expression>)
-        // START IF
-        //   <statements>
-        // END IF
-        // [ELSE IF (<BOOL expression>) START IF ... END IF]*
-        // [ELSE START IF ... END IF]
-        //
-        // The IF keyword has already been matched. ELSE IF is not a node of its
-        // own: the rest of the chain is parsed by recursion and becomes the only
-        // statement of the else branch, so any length of chain and any depth of
-        // nesting fall out of the same rule.
         private Statement ParseIfStatement()
         {
             Token keyword = Previous();
 
-            // The parentheses belong to the IF syntax itself (as the spec writes
-            // it), so they are consumed here rather than parsed as a grouping.
             Consume(TokenType.LeftParenthesis, "Expected '(' after 'IF'.");
             Expression condition = ParseExpression();
             Consume(TokenType.RightParenthesis, "Expected ')' after the IF condition.");
@@ -176,11 +161,6 @@ namespace LEXOR
             return new IfStatement(keyword, condition, thenBranch, elseBranch);
         }
 
-        // START IF / <statements> / END IF. Bodies are made of ordinary
-        // statements, so nested IFs come through ParseStatement. The IsAtEnd
-        // check stops a missing END IF from looping forever; that case instead
-        // fails at whatever END comes next (usually END SCRIPT) with
-        // "Expected 'END IF'.".
         private List<Statement> ParseIfBlock()
         {
             ConsumeKeywordPair(TokenType.Start, TokenType.If, "START IF");

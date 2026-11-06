@@ -42,7 +42,7 @@
             // 
             this.component_code_editor.AcceptsReturn = true;
             this.component_code_editor.AcceptsTab = true;
-            this.component_code_editor.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.component_code_editor.Font = new System.Drawing.Font("Microsoft Sans Serif", 16F);
             this.component_code_editor.Location = new System.Drawing.Point(17, 19);
             this.component_code_editor.Multiline = true;
             this.component_code_editor.Name = "component_code_editor";
@@ -54,7 +54,7 @@
             // component_console
             // 
             this.component_console.BackColor = System.Drawing.SystemColors.WindowText;
-            this.component_console.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.component_console.Font = new System.Drawing.Font("Microsoft Sans Serif", 16F);
             this.component_console.ForeColor = System.Drawing.Color.White;
             this.component_console.Location = new System.Drawing.Point(423, 20);
             this.component_console.Name = "component_console";
@@ -66,7 +66,7 @@
             // component_error_log
             // 
             this.component_error_log.BackColor = System.Drawing.SystemColors.WindowText;
-            this.component_error_log.Font = new System.Drawing.Font("Microsoft Sans Serif", 14.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.component_error_log.Font = new System.Drawing.Font("Microsoft Sans Serif", 16F);
             this.component_error_log.HideSelection = false;
             this.component_error_log.Location = new System.Drawing.Point(423, 268);
             this.component_error_log.Name = "component_error_log";

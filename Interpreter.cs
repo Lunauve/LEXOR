@@ -86,10 +86,6 @@ namespace LEXOR
             }
         }
 
-        // The condition must be a BOOL. A "TRUE"/"FALSE" string counts, the same
-        // as for AND/OR/NOT. Only the chosen branch runs, so an error inside the
-        // other branch is never reached. An ELSE IF arrives as an else branch
-        // holding one nested IfStatement, so it needs no extra handling here.
         private void ExecuteIf(IfStatement ifStatement)
         {
             object value = Evaluate(ifStatement.Condition);
@@ -106,8 +102,6 @@ namespace LEXOR
             }
         }
 
-        // Blocks share the one flat variable table (all DECLAREs are at the
-        // top), so running a block is just running its statements in order.
         private void ExecuteBlock(IReadOnlyList<Statement> statements)
         {
             foreach (Statement statement in statements)
