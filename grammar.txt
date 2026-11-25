@@ -1,0 +1,154 @@
+LEXOR GRAMMAR
+Derived from Parser.cs and Lexer.cs (increments 1-4).
+
+Notation
+  <name>        non-terminal
+  "TEXT"        terminal (exact keyword or symbol)
+  |             alternative
+  [ ... ]       optional (zero or one)
+  { ... }       repetition (zero or more)
+  <eol>         end of a line (one or more newlines collapse into one <eol>)
+
+
+============================================================
+PROGRAM STRUCTURE
+============================================================
+
+<program>               = "SCRIPT" "AREA" <eol>
+                          "START" "SCRIPT" <eol>
+                          { <declaration> }
+                          { <statement> }
+                          "END" "SCRIPT" <eol>
+
+<declaration>           = "DECLARE" <data_type> <variable_declaration> { "," <variable_declaration> } <eol>
+
+<data_type>             = "INT" | "FLOAT" | "CHAR" | "BOOL"
+
+<variable_declaration>  = <identifier> [ "=" <expression> ]
+
+
+============================================================
+STATEMENTS
+============================================================
+
+<statement>             = <print_statement>
+                        | <scan_statement>
+                        | <if_statement>
+                        | <for_statement>
+                        | <repeat_statement>
+                        | <assignment_statement>
+
+<print_statement>       = "PRINT" ":" <expression> <eol>
+
+<scan_statement>        = "SCAN" ":" <identifier> { "," <identifier> } <eol>
+
+<assignment_statement>  = <assignment> <eol>
+
+<if_statement>          = "IF" "(" <expression> ")" <eol>
+                          <if_block>
+                          [ <else_part> ]
+
+<else_part>             = "ELSE" <if_statement>
+                        | "ELSE" <eol> <if_block>
+
+<if_block>              = "START" "IF" <eol> { <statement> } "END" "IF" <eol>
+
+<for_statement>         = "FOR" "(" [ <assignment> ] "," [ <expression> ] "," [ <assignment> ] ")" <eol>
+                          <for_block>
+
+<for_block>             = "START" "FOR" <eol> { <statement> } "END" "FOR" <eol>
+
+<repeat_statement>      = "REPEAT" "WHEN" "(" <expression> ")" <eol>
+                          <repeat_block>
+
+<repeat_block>          = "START" "REPEAT" <eol> { <statement> } "END" "REPEAT" <eol>
+
+
+============================================================
+EXPRESSIONS  (lowest precedence first)
+============================================================
+
+<expression>            = <assignment>
+
+<assignment>            = <identifier> "=" <assignment>
+                        | <concatenation>
+
+<concatenation>         = <or_expression> { "&" <or_expression> }
+
+<or_expression>         = <and_expression> { "OR" <and_expression> }
+
+<and_expression>        = <not_expression> { "AND" <not_expression> }
+
+<not_expression>        = "NOT" <not_expression>
+                        | <comparison>
+
+<comparison>            = <additive> { <comparison_operator> <additive> }
+
+<comparison_operator>   = ">" | "<" | ">=" | "<=" | "==" | "<>"
+
+<additive>              = <multiplicative> { <additive_operator> <multiplicative> }
+
+<additive_operator>     = "+" | "-"
+
+<multiplicative>        = <unary> { <multiplicative_operator> <unary> }
+
+<multiplicative_operator> = "*" | "/" | "%"
+
+<unary>                 = <unary_operator> <unary>
+                        | <primary>
+
+<unary_operator>        = "+" | "-"
+
+<primary>               = <int_literal>
+                        | <float_literal>
+                        | <char_literal>
+                        | <string_literal>
+                        | <identifier>
+                        | "(" <expression> ")"
+                        | "$"
+                        | <escape>
+
+
+============================================================
+LEXICAL RULES (tokens)
+============================================================
+
+<identifier>            = <letter> { <letter> | <digit> }        (must not be a reserved word)
+
+<int_literal>           = <digit> { <digit> }                     (must fit in a 32-bit int)
+
+<float_literal>         = <digit> { <digit> } "." <digit> { <digit> }
+
+<char_literal>          = "'" <any_char_except_quote_or_newline> "'"
+
+<string_literal>        = '"' { <any_char_except_double_quote_or_newline> } '"'
+
+<escape>                = "[" <any_char> "]"
+
+<comment>               = "%%" { <any_char_except_newline> }      (ignored by the lexer)
+
+<letter>                = "a" | ... | "z" | "A" | ... | "Z" | "_"
+
+<digit>                 = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"
+
+<reserved_word>         = "SCRIPT" | "AREA" | "START" | "END" | "DECLARE"
+                        | "INT" | "FLOAT" | "CHAR" | "BOOL"
+                        | "PRINT" | "SCAN"
+                        | "IF" | "ELSE" | "FOR" | "REPEAT" | "WHEN"
+                        | "AND" | "OR" | "NOT"
+
+
+============================================================
+NOTES (rules enforced outside the grammar above)
+============================================================
+
+- Reserved words are case-sensitive; only the uppercase spelling is a keyword.
+- Spaces, tabs and carriage returns are ignored; newlines produce <eol>.
+- Curly quotes (‘ ’ “ ”) are accepted the same as straight quotes.
+- "$" in an expression produces a newline; <escape> produces the single character inside the brackets.
+- BOOL values are written as the string literals "TRUE" / "FALSE".
+- All DECLAREs must come before any other statement; a DECLARE after a statement is an error.
+- An <assignment> may only have a variable on its left side.
+- The FOR initialization and update parts, when present, must be assignments.
+- An expression used as a statement must be an assignment.
+- Nothing may follow "END SCRIPT".
