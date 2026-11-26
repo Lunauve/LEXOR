@@ -171,15 +171,6 @@ namespace LEXOR
             return new IfStatement(keyword, condition, thenBranch, elseBranch);
         }
 
-        // FOR (<initialization>, <BOOL expression>, <update>)
-        // START FOR
-        //   <statements>
-        // END FOR
-        //
-        // Any of the three parts may be left empty, like C's for (;;): FOR (,,)
-        // loops until the pass limit. When present, initialization and update
-        // must be assignments, e.g. FOR (i=1, i<=5, i=i+1). Commas end each
-        // part because the expression grammar has no comma operator.
         private Statement ParseForStatement()
         {
             Token keyword = Previous();
@@ -209,12 +200,6 @@ namespace LEXOR
             return expression;
         }
 
-        // REPEAT WHEN (<BOOL expression>)
-        // START REPEAT
-        //   <statements>
-        // END REPEAT
-        //
-        // REPEAT WHEN is two tokens; REPEAT has been matched, WHEN is required.
         private Statement ParseRepeatStatement()
         {
             Token keyword = Previous();
@@ -229,9 +214,6 @@ namespace LEXOR
             return new RepeatStatement(keyword, condition, body);
         }
 
-        // START <kind> / <statements> / END <kind>, shared by IF, FOR and REPEAT.
-        // Bodies are ordinary statements, so any block nests inside any other.
-        // The IsAtEnd check stops a missing END from looping forever.
         private List<Statement> ParseBlock(TokenType kind, string name)
         {
             ConsumeKeywordPair(TokenType.Start, kind, $"START {name}");

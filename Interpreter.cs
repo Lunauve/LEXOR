@@ -94,9 +94,6 @@ namespace LEXOR
             }
         }
 
-        // A loop that never ends would leave RUN disabled forever. Past this many
-        // passes it is reported as an error. Kept small on purpose for a class
-        // project; raise it if the instructor asks.
         private const int MaximumLoopPasses = 1_000;
 
         private void ExecuteIf(IfStatement ifStatement)
@@ -132,8 +129,6 @@ namespace LEXOR
             }
         }
 
-        // A while loop: the condition is checked before every pass, so a body
-        // whose condition starts false never runs.
         private void ExecuteRepeat(RepeatStatement repeat)
         {
             int passes = 0;
@@ -150,12 +145,10 @@ namespace LEXOR
             if (passes > MaximumLoopPasses)
             {
                 throw Error(keyword,
-                    $"'{keyword.Lexeme}' loop ran more than {MaximumLoopPasses} times; it may never end.");
+                    $"'{keyword.Lexeme}' loop ran more than {MaximumLoopPasses} times, it might never end.");
             }
         }
 
-        // IF, FOR and REPEAT WHEN all need a BOOL condition. A "TRUE"/"FALSE"
-        // string counts, the same as for AND/OR/NOT.
         private bool EvaluateCondition(Token keyword, Expression conditionExpression)
         {
             object value = Evaluate(conditionExpression);

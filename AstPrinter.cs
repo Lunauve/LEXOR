@@ -65,8 +65,6 @@ namespace LEXOR
             }
         }
 
-        // A labelled list of nodes (Declarations, Statements). An empty list is
-        // shown as "(none)" so it's clear the parser produced nothing there.
         private static void WriteGroup<TNode>(
             StringBuilder output, string indent, bool isLast, string label,
             IReadOnlyList<TNode> nodes, Action<StringBuilder, string, bool, TNode> writeNode)
@@ -169,7 +167,6 @@ namespace LEXOR
             }
         }
 
-        // A FOR header part that may be left empty.
         private static void WriteOptionalPart(StringBuilder output, string indent, string label, Expression? part)
         {
             if (part == null)
@@ -182,7 +179,6 @@ namespace LEXOR
             WriteExpression(output, partIndent, true, part);
         }
 
-        // ---- Expressions -------------------------------------------------------
 
         private static void WriteExpression(StringBuilder output, string indent, bool isLast, Expression expression)
         {
