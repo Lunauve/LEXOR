@@ -467,6 +467,13 @@ namespace LEXOR
                 return ApplyComparison(operatorToken, leftCharacter.CompareTo(rightCharacter));
             }
 
+            if ((left is bool || right is bool)
+                && TryGetBool(left, out bool leftBoolean) && TryGetBool(right, out bool rightBoolean))
+            {
+                left = leftBoolean;
+                right = rightBoolean;
+            }
+
             bool sameKind = (left is bool && right is bool) || (left is string && right is string);
             if (sameKind)
             {

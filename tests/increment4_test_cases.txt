@@ -407,7 +407,7 @@ END SCRIPT
 ---- EXPECTED CONSOLE ----
 (no output)
 ---- EXPECTED ERROR LOG ----
-Runtime error | Line 4: 'FOR' loop ran more than 1000 times; it may never end.
+Runtime error | Line 4: 'FOR' loop ran more than 1000 times, it might never end.
 ---- END ----
 
 #### TEST 1.12 — FOR (,,) is legal (stops at the limit) [ERROR]
@@ -423,7 +423,7 @@ END SCRIPT
 ---- EXPECTED CONSOLE ----
 (no output)
 ---- EXPECTED ERROR LOG ----
-Runtime error | Line 4: 'FOR' loop ran more than 1000 times; it may never end.
+Runtime error | Line 4: 'FOR' loop ran more than 1000 times, it might never end.
 ---- END ----
 
 #### TEST 1.13 — Statements before and after the FOR still run [VALID]
@@ -1323,7 +1323,7 @@ END SCRIPT
 ---- EXPECTED CONSOLE ----
 (no output)
 ---- EXPECTED ERROR LOG ----
-Runtime error | Line 4: 'REPEAT' loop ran more than 1000 times; it may never end.
+Runtime error | Line 4: 'REPEAT' loop ran more than 1000 times, it might never end.
 ---- END ----
 
 #### TEST 6.8 — Forgotten step: the loop never ends [ERROR]
@@ -1339,7 +1339,7 @@ END SCRIPT
 ---- EXPECTED CONSOLE ----
 (no output)
 ---- EXPECTED ERROR LOG ----
-Runtime error | Line 4: 'REPEAT' loop ran more than 1000 times; it may never end.
+Runtime error | Line 4: 'REPEAT' loop ran more than 1000 times, it might never end.
 ---- END ----
 
 #### TEST 6.9 — Exactly 1000 passes is allowed [VALID]
@@ -1373,7 +1373,7 @@ END SCRIPT
 ---- EXPECTED CONSOLE ----
 (no output)
 ---- EXPECTED ERROR LOG ----
-Runtime error | Line 4: 'FOR' loop ran more than 1000 times; it may never end.
+Runtime error | Line 4: 'FOR' loop ran more than 1000 times, it might never end.
 ---- END ----
 
 #### TEST 6.11 — The limit counts each loop on its own (nested 40 x 40) [VALID]

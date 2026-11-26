@@ -31,6 +31,9 @@
 %%      writes it. `IF (a) AND (b)` is a parse error; write `IF (a AND b)`.
 %%    * The condition must be a BOOL. "TRUE" / "FALSE" strings count (same as
 %%      AND / OR / NOT). Anything else is a runtime error on the IF line.
+%%    * A BOOL can be compared with "TRUE" / "FALSE" using == and <>, in
+%%      either order (`flag == "TRUE"`). Other strings and the ordering
+%%      operators (< > <= >=) are still runtime errors.
 %%    * Only the first true branch of a chain runs; later conditions are not
 %%      evaluated, and statements in branches that do not run cannot error.
 %%    * Empty bodies (START IF directly followed by END IF) are allowed.
@@ -1460,6 +1463,127 @@ END SCRIPT
 safe
 ---- EXPECTED ERROR LOG ----
 OK | No error.
+---- END ----
+
+#### TEST 6.11 — BOOL variable == "TRUE" / "FALSE" [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL flag="TRUE", done="FALSE"
+  IF (flag == "TRUE")
+  START IF
+    PRINT: "flag on" & $
+  END IF
+  IF (done == "TRUE")
+  START IF
+    PRINT: "never"
+  END IF
+  ELSE
+  START IF
+    PRINT: "not done" & $
+  END IF
+  IF ("FALSE" == done)
+  START IF
+    PRINT: "reversed"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+flag on
+not done
+reversed
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 6.12 — BOOL variable <> "TRUE" / "FALSE" [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL flag="TRUE"
+  IF (flag <> "FALSE")
+  START IF
+    PRINT: "flag on" & $
+  END IF
+  IF (flag <> "TRUE")
+  START IF
+    PRINT: "never"
+  END IF
+  ELSE IF ("TRUE" <> flag)
+  START IF
+    PRINT: "never"
+  END IF
+  ELSE
+  START IF
+    PRINT: "same"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+flag on
+same
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 6.13 — BOOL compared with "TRUE": result printed and stored [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL flag="FALSE", same
+  same = (flag == "FALSE")
+  PRINT: same & " " & (flag <> "FALSE")
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE FALSE
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 6.14 — BOOL compared with a string that is not "TRUE" / "FALSE" [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL flag="TRUE"
+  IF (flag == "yes")
+  START IF
+    PRINT: "yes"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: cannot compare BOOL with a string.
+---- END ----
+
+#### TEST 6.15 — Lowercase "true" is not a BOOL value [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL flag="TRUE"
+  IF (flag == "true")
+  START IF
+    PRINT: "yes"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: cannot compare BOOL with a string.
+---- END ----
+
+#### TEST 6.16 — Ordering a BOOL against "TRUE" is still an error [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL flag="TRUE"
+  IF (flag > "FALSE")
+  START IF
+    PRINT: "yes"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: '>' cannot order BOOL values; only == and <> work on them.
 ---- END ----
 
 

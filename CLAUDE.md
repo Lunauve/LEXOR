@@ -9,7 +9,7 @@ High School programming basics, created for a Programming Languages course. This
 repo builds an **interpreter for LEXOR** with a small WinForms GUI (a code editor
 + a console output pane + a RUN button).
 
-The authoritative language definition is `e:\Language Specification of LEXOR.pdf`
+The authoritative language definition is `Language Specification of LEXOR.pdf` (repo root)
 (3 pages). The grammar is transcribed in full under **LEXOR language reference**
 below.
 
@@ -185,8 +185,9 @@ adopted; keep them when extending):
   involved, the result is FLOAT. Division or modulo by zero is an error for both
   types.
 - **Comparison:** number vs number (all six ops). CHAR vs CHAR (all six, by
-  character code). BOOL vs BOOL and text vs text (`==`/`<>` only). Any other mix
-  is an error.
+  character code). BOOL vs BOOL and text vs text (`==`/`<>` only). A BOOL vs a
+  `"TRUE"`/`"FALSE"` string (either side) counts as BOOL vs BOOL (user
+  decision, 2026-11-26), so `flag == "TRUE"` works. Any other mix is an error.
 - **Logic:** AND/OR/NOT need BOOLs, and a `"TRUE"`/`"FALSE"` string counts
   as one. AND/OR short-circuit (a right side that isn't evaluated can't
   error). Errors: `'AND' needs BOOL operands.` / `'NOT' needs a BOOL operand.`
@@ -203,7 +204,7 @@ adopted; keep them when extending):
   `The FOR initialization must be an assignment.`). A loop that passes more
   than `MaximumLoopPasses` (= **1000**, kept small on purpose for a class
   project; raise it only if the instructor asks) is a runtime error
-  `'FOR' loop ran more than 1000 times; it may never end.`
+  `'FOR' loop ran more than 1000 times, it might never end.`
 
 Next: nothing planned for increment 4 beyond committing it.
 
@@ -306,7 +307,8 @@ changing that.
   `AssignExpr`; `Statement`, not `Stmt`. This applies to types, methods, and
   variables, so the code describes itself. (User requirement.)
 - Keep interpreter code idiomatic C# and consistent with the existing
-  file/comment style (the current files are heavily commented explaining *why*).
+  file/comment style (comments are sparse on purpose — the user removed most
+  explanatory comments; do not add them back).
 - Scope `#nullable enable` per-file (as `Token.cs` does) so the older WinForms
   code doesn't get flooded with nullable warnings.
 - Prefer immutable `record`s for compiler data (tokens, AST nodes).
