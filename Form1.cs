@@ -23,8 +23,9 @@ namespace LEXOR
             component_box_tree.WordWrap = false;
             component_error_log.ForeColor = Color.White;
             component_error_log.FullRowSelect = true;
-            component_error_log.Columns.Add("Type", 80);
-            component_error_log.Columns.Add("Message", 380);
+            int typeWidth = TextRenderer.MeasureText("Runtime error", component_error_log.Font).Width + 16;
+            component_error_log.Columns.Add("Type", typeWidth);
+            component_error_log.Columns.Add("Message", component_error_log.ClientSize.Width - typeWidth);
         }
 
         private void LogError(string type, string message)
