@@ -106,9 +106,6 @@ namespace LEXOR
             }
         }
 
-        // The initialization runs once; then the condition is checked before
-        // every pass and the update runs after every pass. An empty part is
-        // skipped, and an empty condition counts as TRUE.
         private void ExecuteFor(ForStatement forStatement)
         {
             if (forStatement.Initialization != null)

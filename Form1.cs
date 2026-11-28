@@ -82,6 +82,7 @@ namespace LEXOR
             {
                 Parser parser = new Parser(tokens);
                 program = parser.Parse();
+                component_box_tree.Text = AstPrinter.Print(program);
             }
             catch (ParseException exception)
             {

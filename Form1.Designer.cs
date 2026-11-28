@@ -99,19 +99,18 @@
             // 
             this.component_box_tree.BackColor = System.Drawing.SystemColors.WindowText;
             this.component_box_tree.ForeColor = System.Drawing.Color.White;
-            this.component_box_tree.Location = new System.Drawing.Point(88, 704);
+            this.component_box_tree.Location = new System.Drawing.Point(17, 704);
             this.component_box_tree.Name = "component_box_tree";
             this.component_box_tree.ReadOnly = true;
-            this.component_box_tree.Size = new System.Drawing.Size(880, 319);
+            this.component_box_tree.Size = new System.Drawing.Size(1304, 425);
             this.component_box_tree.TabIndex = 5;
             this.component_box_tree.Text = "";
-            this.component_box_tree.Visible = false;
             // 
             // Form1
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1333, 701);
+            this.ClientSize = new System.Drawing.Size(1333, 1141);
             this.Controls.Add(this.component_box_tree);
             this.Controls.Add(this.component_button_RUN);
             this.Controls.Add(this.component_error_log);
