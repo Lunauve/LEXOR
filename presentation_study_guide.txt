@@ -1,0 +1,119 @@
+LEXOR PRESENTATION STUDY GUIDE
+==============================
+
+Goal: be able to explain every part of the interpreter in your own words.
+The code is about 1,600 lines in four main parts. Learn it by following one
+program through the whole app, not by reading files top to bottom.
+
+
+1. THE BIG PICTURE (memorize this first)
+----------------------------------------
+
+Everything comes back to one pipeline, which starts in Form1.cs when you
+press RUN:
+
+    source text --Lexer--> tokens --Parser--> AST (tree) --Interpreter--> output
+
+  Stage        File                           Job, in one sentence
+  -----------  -----------------------------  -----------------------------------
+  Lexer        Lexer.cs                       Reads the text character by
+                                              character and groups the characters
+                                              into words ("tokens") like DECLARE,
+                                              x, =, 5.
+  Parser       Parser.cs                      Checks that the tokens follow the
+                                              LEXOR grammar and builds a tree of
+                                              Statement / Expression records.
+  AST          Expressions.cs, Statements.cs  Plain data classes, one per kind of
+                                              thing in the language.
+  Interpreter  Interpreter.cs                 Walks the tree and does what each
+                                              node says: stores variables, does
+                                              math, prints.
+
+If you can draw this from memory and say what each box does, you can already
+answer the most common question: "how does your interpreter work?"
+
+
+2. READ THE FILES IN THIS ORDER
+-------------------------------
+
+  1. TokenType.cs and Token.cs (short): the vocabulary.
+  2. Expressions.cs and Statements.cs (60 lines): the shape of the tree.
+  3. Lexer.cs: look at the main loop and at how it handles %% vs %,
+     == vs =, and [#].
+  4. Parser.cs: begin with Parse(), then read the chain from
+     ParseAssignment down to ParsePrimary.
+  5. Interpreter.cs: Execute, then the switch that handles each statement,
+     then EvaluateBinary.
+
+
+3. TRACE ONE PROGRAM BY HAND
+----------------------------
+
+This exercise teaches you more than anything else. Take spec example 2:
+
+    DECLARE INT xyz, abc=100
+    xyz = ((abc *5)/10 + 10) * -1
+    PRINT: [[] & xyz & []]
+
+On paper, write out:
+  - the tokens the lexer produces for line 2,
+  - the tree the parser builds for it (note that * ends up deeper in the
+    tree than +, and the unary - sits under *),
+  - how the interpreter evaluates that tree from the bottom up to get -60.
+
+To check your tree, uncomment the AstPrinter line in Form1.cs and it will
+display the tree for you.
+
+
+4. QUESTIONS YOUR INSTRUCTOR WILL PROBABLY ASK
+----------------------------------------------
+
+Q: How does your interpreter work?
+A: Lexer -> Parser -> Interpreter (section 1).
+
+Q: How do you handle operator precedence?
+A: Each precedence level has its own parser method, ordered from loosest to
+   tightest:
+     ParseAssignment -> & -> OR -> AND -> NOT -> comparisons -> + - ->
+     * / % -> unary -> primary
+   A tighter operator gets parsed deeper, so it ends up lower in the tree
+   and is evaluated first.
+
+Q: How does x=y=4 work?
+A: Assignment is an expression that returns the stored value.
+   ParseAssignment calls itself for the right side, so the result is
+   x = (y = 4).
+
+Q: How do you make sure declarations come first?
+A: Parse() runs a loop over DECLARE lines, then a loop over statements.
+   A DECLARE that shows up in the statement loop is an error.
+
+Q: How do nested IF / FOR / REPEAT work?
+A: All three use ParseBlock, which calls ParseStatement, and that can start
+   another block. The nesting comes from recursion.
+
+Q: What happens with 5 / 0, or a type mismatch?
+A: The interpreter throws a RuntimeException that carries the line number,
+   and the GUI shows it in the error log.
+
+Q: Why can't a FOR loop run forever?
+A: There's a 1000-pass limit (MaximumLoopPasses).
+
+Q: Why C#?
+A: The spec bans Python and JavaScript.
+
+Q: How is % modulo but %% a comment?
+A: The lexer looks one character ahead.
+
+
+5. PRACTICE BY CHANGING SOMETHING
+---------------------------------
+
+Make a small change yourself, see what happens, then undo it:
+  - Swap the ParseAdditive and ParseMultiplicative calls and watch
+    2 + 3 * 4 give the wrong answer.
+  - Change MaximumLoopPasses to 5.
+  - Add a new error message somewhere.
+
+If you can predict what a change will do before you run it, you understand
+that part of the code.

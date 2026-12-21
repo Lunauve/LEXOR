@@ -1,11 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
 using System.IO;
-using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -13,24 +9,25 @@ namespace LEXOR
 {
     public partial class Form1 : Form
     {
+        private readonly CodeEditorPasteHandler _codeEditorPasteHandler;
+
         public Form1()
         {
             InitializeComponent();
 
-            // The AST pane draws its tree with box-drawing characters, which only
-            // line up in a fixed-width font; no wrapping so deep nodes stay on one row.
+            //keep line breaks and tabs when code is pasted into the editor
+            _codeEditorPasteHandler = new CodeEditorPasteHandler(component_code_editor);
+
+            //AST for debugging
             component_box_tree.Font = new Font("Consolas", 9.75F);
             component_box_tree.WordWrap = false;
-
-            // The error log is a Details-view ListView, which shows nothing until
-            // it has columns. Its background is black, so the text must be white.
             component_error_log.ForeColor = Color.White;
             component_error_log.FullRowSelect = true;
-            component_error_log.Columns.Add("Type", 80);
-            component_error_log.Columns.Add("Message", 380);
+            int typeWidth = TextRenderer.MeasureText("Runtime error", component_error_log.Font).Width + 16;
+            component_error_log.Columns.Add("Type", typeWidth);
+            component_error_log.Columns.Add("Message", component_error_log.ClientSize.Width - typeWidth);
         }
 
-        // Adds one row to the error log, e.g. ("Parse error", "Line 3: ...").
         private void LogError(string type, string message)
         {
             ListViewItem row = new ListViewItem(type);
@@ -38,20 +35,48 @@ namespace LEXOR
             component_error_log.Items.Add(row);
         }
 
-        private void component_button_RUN_Click(object sender, EventArgs e)
+        private TaskCompletionSource<string> _pendingScan;
+
+        private string ReadScanInput(StringWriter output)
+        {
+            TaskCompletionSource<string> pending = new TaskCompletionSource<string>();
+            Invoke((Action)(() =>
+            {
+                component_console.Text = output.ToString();
+                _pendingScan = pending;
+                component_scan_text.Enabled = true;
+                component_scan_text.Focus();
+            }));
+            return pending.Task.Result;
+        }
+
+        private void component_scan_text_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode != Keys.Enter || _pendingScan == null)
+            {
+                return;
+            }
+            e.SuppressKeyPress = true;
+
+            TaskCompletionSource<string> pending = _pendingScan;
+            _pendingScan = null;
+            string input = component_scan_text.Text;
+            component_scan_text.Clear();
+            component_scan_text.Enabled = false;
+            pending.SetResult(input);
+        }
+
+        private async void component_button_RUN_Click(object sender, EventArgs e)
         {
             string source = component_code_editor.Text;
+            string parsedNoError = "No error.";
 
-            // Each run starts with a clean error log.
             component_error_log.Items.Clear();
+            component_console.Text = "".ToString();
 
-            // Stage 1 of the pipeline: tokenize the editor's contents.
             Lexer lexer = new Lexer(source);
             List<Token> tokens = lexer.ScanTokens();
 
-            // Stage 2: parse the tokens and show the resulting AST in the tree
-            // pane (debugging aid). The parser stops at the first syntax error,
-            // so on failure the error goes to the error log and nothing runs.
             ScriptProgram program;
             try
             {
@@ -67,21 +92,31 @@ namespace LEXOR
                 return;
             }
 
-            // Stage 3: run the program. Output is collected in a StringWriter so
-            // that anything PRINTed before a runtime error still shows in the
-            // console, while the error itself goes to the error log.
             StringWriter output = new StringWriter();
-            try
+            component_button_RUN.Enabled = false;
+            Interpreter interpreter = new Interpreter(output, () => ReadScanInput(output));
+            RuntimeException runtimeError = await Task.Run(() =>
             {
-                Interpreter interpreter = new Interpreter(output);
-                interpreter.Execute(program);
-            }
-            catch (RuntimeException exception)
-            {
-                LogError("Runtime error", exception.Message);
-            }
+                try
+                {
+                    interpreter.Execute(program);
+                    return null;
+                }
+                catch (RuntimeException exception)
+                {
+                    return exception;
+                }
+            });
+            component_button_RUN.Enabled = true;
 
             component_console.Text = output.ToString();
+            if (runtimeError != null)
+            {
+                LogError("Runtime error", runtimeError.Message);
+                return;
+            }
+
+            LogError("OK", parsedNoError);
         }
     }
 }

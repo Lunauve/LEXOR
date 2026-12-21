@@ -3,15 +3,31 @@
   "WorkspaceRootPath": "F:\\LEXOR\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|F:\\LEXOR\\interpreter.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:interpreter.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|F:\\LEXOR\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|F:\\LEXOR\\parser.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:parser.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\statements.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:statements.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\expressions.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:expressions.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
       "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\lexer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:lexer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|F:\\LEXOR\\tokentype.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "AbsoluteMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|f:\\lexor\\tokentype.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{54F290D6-9275-48A1-808A-68C851358404}|LEXOR.csproj|solutionrelative:tokentype.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
   ],
@@ -21,50 +37,103 @@
       "VerticalTabListWidth": 256,
       "DocumentGroups": [
         {
-          "DockedWidth": 59,
-          "SelectedChildIndex": 1,
+          "DockedWidth": 56,
+          "SelectedChildIndex": 0,
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "TokenType.cs",
-              "DocumentMoniker": "F:\\LEXOR\\TokenType.cs",
-              "RelativeDocumentMoniker": "TokenType.cs",
-              "ToolTip": "F:\\LEXOR\\TokenType.cs",
-              "RelativeToolTip": "TokenType.cs",
-              "ViewState": "AgIAABcAAAAAAAAAAAAuwBUAAAAfAAAAAAAAAA==",
+              "DocumentIndex": 1,
+              "Title": "Form1.cs",
+              "DocumentMoniker": "F:\\LEXOR\\Form1.cs",
+              "RelativeDocumentMoniker": "Form1.cs",
+              "ToolTip": "F:\\LEXOR\\Form1.cs",
+              "RelativeToolTip": "Form1.cs",
+              "ViewState": "AgIAAEkAAAAAAAAAAAASwHcAAAAIAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-10-01T06:59:48.447Z"
+              "WhenOpened": "2026-10-24T01:33:03.01Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 5,
               "Title": "Form1.cs [Design]",
               "DocumentMoniker": "F:\\LEXOR\\Form1.cs",
               "RelativeDocumentMoniker": "Form1.cs",
               "ToolTip": "F:\\LEXOR\\Form1.cs [Design]",
               "RelativeToolTip": "Form1.cs [Design]",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-10-01T06:59:48.618Z",
+              "WhenOpened": "2026-10-24T01:33:08.969Z",
               "EditorCaption": " [Design]"
             }
           ]
         },
         {
-          "DockedWidth": 59,
-          "SelectedChildIndex": 0,
+          "DockedWidth": 62,
+          "SelectedChildIndex": 4,
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "Lexer.cs",
-              "DocumentMoniker": "F:\\LEXOR\\Lexer.cs",
-              "RelativeDocumentMoniker": "Lexer.cs",
-              "ToolTip": "F:\\LEXOR\\Lexer.cs",
-              "RelativeToolTip": "Lexer.cs",
-              "ViewState": "AgIAAOwAAAAAAAAAAAAswFUAAAAaAAAAAAAAAA==",
+              "DocumentIndex": 6,
+              "Title": "TokenType.cs",
+              "DocumentMoniker": "F:\\LEXOR\\TokenType.cs",
+              "RelativeDocumentMoniker": "TokenType.cs",
+              "ToolTip": "F:\\LEXOR\\TokenType.cs",
+              "RelativeToolTip": "TokenType.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-10-01T06:59:48.63Z",
+              "WhenOpened": "2026-11-28T01:27:00.784Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "Expressions.cs",
+              "DocumentMoniker": "F:\\LEXOR\\Expressions.cs",
+              "RelativeDocumentMoniker": "Expressions.cs",
+              "ToolTip": "F:\\LEXOR\\Expressions.cs",
+              "RelativeToolTip": "Expressions.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAqwAwAAAAZAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-28T00:30:11.439Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "Statements.cs",
+              "DocumentMoniker": "F:\\LEXOR\\Statements.cs",
+              "RelativeDocumentMoniker": "Statements.cs",
+              "ToolTip": "F:\\LEXOR\\Statements.cs",
+              "RelativeToolTip": "Statements.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAqwBIAAAAZAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-27T22:07:25.994Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "Parser.cs",
+              "DocumentMoniker": "F:\\LEXOR\\Parser.cs",
+              "RelativeDocumentMoniker": "Parser.cs",
+              "ToolTip": "F:\\LEXOR\\Parser.cs",
+              "RelativeToolTip": "Parser.cs",
+              "ViewState": "AgIAABMAAAAAAAAAAAAqwCwAAAAQAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-10-24T01:33:09.014Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "Interpreter.cs",
+              "DocumentMoniker": "F:\\LEXOR\\Interpreter.cs",
+              "RelativeDocumentMoniker": "Interpreter.cs",
+              "ToolTip": "F:\\LEXOR\\Interpreter.cs",
+              "RelativeToolTip": "Interpreter.cs",
+              "ViewState": "AgIAACgBAAAAAAAAAAAYwDYBAAAIAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-10-24T01:33:09.015Z",
               "EditorCaption": ""
             }
           ]

@@ -1,0 +1,1534 @@
+%% =============================================================================
+%%  LEXOR — INCREMENT 4: FOR / REPEAT WHEN TEST CASES (including nested)
+%% =============================================================================
+%%
+%%    LEVEL 0   REPEAT WHEN alone.
+%%    LEVEL 1   FOR alone (including empty header parts).
+%%    LEVEL 2   Nested loops (FOR in FOR, REPEAT in REPEAT, mixed).
+%%    LEVEL 3   Loops together with IF / ELSE (increment 3).
+%%    LEVEL 4   Loops together with the increment 1-2 features (SCAN, FLOAT,
+%%              CHAR, concatenation, logic).
+%%    LEVEL 5   Parse errors.
+%%    LEVEL 6   Runtime errors (and the 1000-pass limit).
+%%    LEVEL 7   Reserved words FOR / REPEAT / WHEN: as names, and not
+%%              capitalized.
+%%
+%%  GRAMMAR UNDER TEST
+%%    REPEAT WHEN (<BOOL expression>)
+%%    START REPEAT
+%%      <statements>
+%%    END REPEAT
+%%
+%%    FOR (<initialization>, <BOOL expression>, <update>)
+%%    START FOR
+%%      <statements>
+%%    END FOR
+%%
+%%  RULES THE EXPECTATIONS FOLLOW
+%%    * REPEAT WHEN checks its condition before every pass, so a loop whose
+%%      condition starts false never runs its body.
+%%    * FOR: the initialization runs once, the condition is checked before
+%%      every pass, the update runs after every pass.
+%%    * Any FOR part may be left empty, like C's for (;;). FOR (,,) is legal;
+%%      an empty condition counts as TRUE.
+%%    * A FOR initialization / update that is present must be an assignment.
+%%    * Conditions must be BOOL. "TRUE" / "FALSE" strings count. Anything else
+%%      is a runtime error on the FOR / REPEAT line.
+%%    * A loop may pass at most 1000 times. The 1001st pass is a runtime error
+%%      on the loop line: "'FOR' loop ran more than 1000 times; it may never
+%%      end." Output printed before the error stays in the console.
+%%    * Empty bodies are allowed. DECLARE inside a body is a parse error.
+%%    * The whole program is parsed before anything runs.
+%%
+%%  HOW TO USE
+%%    Copy everything between "---- CODE ----" and the next "----" marker into
+%%    the editor and press RUN. If there is an "---- INPUT ----" section, type
+%%    each line into the SCAN box (one line per SCAN, in order) and press
+%%    Enter when asked.
+%%      * "---- EXPECTED CONSOLE ----"   exact console text; "(no output)" means
+%%                                       the console stays empty.
+%%      * "---- EXPECTED ERROR LOG ----" the single row in the error log as
+%%                                       Type | Message.
+%%    Line numbers count from "SCRIPT AREA" = line 1.
+%%
+%%  TAGS:  [VALID] must run.  [ERROR] must be rejected with that message.
+%% =============================================================================
+
+
+%% =============================================================================
+%%  LEVEL 0 — REPEAT WHEN ALONE
+%% =============================================================================
+
+#### TEST 0.1 — Counts 1 to 5 [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=1
+  REPEAT WHEN (i <= 5)
+  START REPEAT
+    PRINT: i
+    i = i + 1
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+12345
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.2 — False at the start: the body never runs [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=10
+  REPEAT WHEN (i <= 5)
+  START REPEAT
+    PRINT: "inside"
+  END REPEAT
+  PRINT: "done"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+done
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.3 — Running total with a newline per pass [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=1, total=0
+  REPEAT WHEN (i <= 5)
+  START REPEAT
+    total = total + i
+    PRINT: "i=" & i & " total=" & total & $
+    i = i + 1
+  END REPEAT
+  PRINT: "done"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+i=1 total=1
+i=2 total=3
+i=3 total=6
+i=4 total=10
+i=5 total=15
+done
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.4 — Counting down [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT n=3
+  REPEAT WHEN (n > 0)
+  START REPEAT
+    PRINT: n & " "
+    n = n - 1
+  END REPEAT
+  PRINT: "liftoff"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+3 2 1 liftoff
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.5 — BOOL variable as the condition [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=0
+  DECLARE BOOL going="TRUE"
+  REPEAT WHEN (going)
+  START REPEAT
+    i = i + 1
+    going = i < 3
+  END REPEAT
+  PRINT: i
+END SCRIPT
+---- EXPECTED CONSOLE ----
+3
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.6 — "FALSE" string as the condition [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=0
+  REPEAT WHEN ("FALSE")
+  START REPEAT
+    PRINT: "never"
+  END REPEAT
+  PRINT: "skipped"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+skipped
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.7 — Logical condition with AND / NOT [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=0
+  DECLARE BOOL stop="FALSE"
+  REPEAT WHEN (i < 10 AND NOT stop)
+  START REPEAT
+    i = i + 1
+    stop = i == 4
+  END REPEAT
+  PRINT: i
+END SCRIPT
+---- EXPECTED CONSOLE ----
+4
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.8 — Empty body is allowed [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=5
+  REPEAT WHEN (i < 0)
+  START REPEAT
+  END REPEAT
+  PRINT: "ok"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+ok
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.9 — Comments inside the loop [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=1
+  %% loop twice
+  REPEAT WHEN (i <= 2)
+  START REPEAT
+    %% print, then step
+    PRINT: i
+    i = i + 1 %% step
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+12
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 1 — FOR ALONE
+%% =============================================================================
+
+#### TEST 1.1 — Counts 1 to 5 [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=1, i<=5, i=i+1)
+  START FOR
+    PRINT: i
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+12345
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 1.2 — False at the start: the body never runs [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=10, i<=5, i=i+1)
+  START FOR
+    PRINT: "inside"
+  END FOR
+  PRINT: i
+END SCRIPT
+---- EXPECTED CONSOLE ----
+10
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 1.3 — The variable keeps its value after the loop [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=1, i<=3, i=i+1)
+  START FOR
+  END FOR
+  PRINT: i
+END SCRIPT
+---- EXPECTED CONSOLE ----
+4
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 1.4 — Step by 2, with spaces in the header [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR ( i = 0 , i < 10 , i = i + 2 )
+  START FOR
+    PRINT: i & "|"
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+0|2|4|6|8|
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 1.5 — Counting down with a negative step [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=3, i>=1, i=i-1)
+  START FOR
+    PRINT: i
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+321
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 1.6 — Sum of 1..10 [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i, sum=0
+  FOR (i=1, i<=10, i=i+1)
+  START FOR
+    sum = sum + i
+  END FOR
+  PRINT: "sum: " & sum
+END SCRIPT
+---- EXPECTED CONSOLE ----
+sum: 55
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 1.7 — Chained assignment as the initialization [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i, j
+  FOR (i=j=0, i<3, i=i+1)
+  START FOR
+    j = j + 10
+  END FOR
+  PRINT: i & " " & j
+END SCRIPT
+---- EXPECTED CONSOLE ----
+3 30
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 1.8 — Empty initialization [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=1
+  FOR (, i<=3, i=i+1)
+  START FOR
+    PRINT: i
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+123
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 1.9 — Empty update: the body steps the variable [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=1, i<=3, )
+  START FOR
+    PRINT: i
+    i = i + 1
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+123
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 1.10 — Only the condition [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=1
+  FOR (, i<=3, )
+  START FOR
+    PRINT: i
+    i = i + 1
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+123
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 1.11 — Empty condition counts as TRUE (stops at the limit) [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=0, , i=i+1)
+  START FOR
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: 'FOR' loop ran more than 1000 times, it might never end.
+---- END ----
+
+#### TEST 1.12 — FOR (,,) is legal (stops at the limit) [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=0
+  FOR (,,)
+  START FOR
+    i = i + 1
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: 'FOR' loop ran more than 1000 times, it might never end.
+---- END ----
+
+#### TEST 1.13 — Statements before and after the FOR still run [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  PRINT: "start" & $
+  FOR (i=1, i<=2, i=i+1)
+  START FOR
+    PRINT: "pass " & i & $
+  END FOR
+  PRINT: "end"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+start
+pass 1
+pass 2
+end
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 2 — NESTED LOOPS
+%% =============================================================================
+
+#### TEST 2.1 — REPEAT in REPEAT: triangle [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT row=1, col=1
+  REPEAT WHEN (row <= 3)
+  START REPEAT
+    col = 1
+    REPEAT WHEN (col <= row)
+    START REPEAT
+      PRINT: "*"
+      col = col + 1
+    END REPEAT
+    PRINT: $
+    row = row + 1
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+*
+**
+***
+
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 2.2 — FOR in FOR: multiplication table [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i, j
+  FOR (i=1, i<=3, i=i+1)
+  START FOR
+    FOR (j=1, j<=3, j=j+1)
+    START FOR
+      PRINT: i * j & "|"
+    END FOR
+    PRINT: $
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+1|2|3|
+2|4|6|
+3|6|9|
+
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 2.3 — REPEAT inside FOR [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i, k
+  FOR (i=1, i<=3, i=i+1)
+  START FOR
+    k = 0
+    REPEAT WHEN (k < i)
+    START REPEAT
+      PRINT: i
+      k = k + 1
+    END REPEAT
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+122333
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 2.4 — FOR inside REPEAT [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT n=2, j
+  REPEAT WHEN (n > 0)
+  START REPEAT
+    FOR (j=0, j<n, j=j+1)
+    START FOR
+      PRINT: "#"
+    END FOR
+    PRINT: "|"
+    n = n - 1
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+##|#|
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 2.5 — Three levels deep [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a, b, c, count=0
+  FOR (a=0, a<2, a=a+1)
+  START FOR
+    FOR (b=0, b<3, b=b+1)
+    START FOR
+      FOR (c=0, c<4, c=c+1)
+      START FOR
+        count = count + 1
+      END FOR
+    END FOR
+  END FOR
+  PRINT: count
+END SCRIPT
+---- EXPECTED CONSOLE ----
+24
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 2.6 — Inner loop depends on the outer variable [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i, j
+  FOR (i=1, i<=4, i=i+1)
+  START FOR
+    FOR (j=i, j<=4, j=j+1)
+    START FOR
+      PRINT: j
+    END FOR
+    PRINT: $
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+1234
+234
+34
+4
+
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 2.7 — Inner loop never runs [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i, j
+  FOR (i=1, i<=2, i=i+1)
+  START FOR
+    FOR (j=5, j<1, j=j+1)
+    START FOR
+      PRINT: "x"
+    END FOR
+    PRINT: i
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+12
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 3 — LOOPS WITH IF / ELSE
+%% =============================================================================
+
+#### TEST 3.1 — IF inside FOR: even numbers [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=1, i<=6, i=i+1)
+  START FOR
+    IF (i % 2 == 0)
+    START IF
+      PRINT: i & "|"
+    END IF
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+2|4|6|
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 3.2 — IF / ELSE IF / ELSE inside REPEAT: FizzBuzz to 15 [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT n=1
+  REPEAT WHEN (n <= 15)
+  START REPEAT
+    IF (n % 15 == 0)
+    START IF
+      PRINT: "FizzBuzz"
+    END IF
+    ELSE IF (n % 3 == 0)
+    START IF
+      PRINT: "Fizz"
+    END IF
+    ELSE IF (n % 5 == 0)
+    START IF
+      PRINT: "Buzz"
+    END IF
+    ELSE
+    START IF
+      PRINT: n
+    END IF
+    PRINT: $
+    n = n + 1
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+1
+2
+Fizz
+4
+Buzz
+Fizz
+7
+8
+Fizz
+Buzz
+11
+Fizz
+13
+14
+FizzBuzz
+
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 3.3 — FOR inside an IF branch [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i, mode=2
+  IF (mode == 1)
+  START IF
+    PRINT: "one"
+  END IF
+  ELSE
+  START IF
+    FOR (i=0, i<3, i=i+1)
+    START FOR
+      PRINT: "two"
+    END FOR
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+twotwotwo
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 3.4 — Ending a REPEAT early with a flag set in an IF [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=1
+  DECLARE BOOL found="FALSE"
+  REPEAT WHEN (i <= 100 AND NOT found)
+  START REPEAT
+    IF (i * i > 50)
+    START IF
+      found = "TRUE"
+    END IF
+    ELSE
+    START IF
+      i = i + 1
+    END IF
+  END REPEAT
+  PRINT: i
+END SCRIPT
+---- EXPECTED CONSOLE ----
+8
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 3.5 — Count primes below 20 [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT n, d, count=0
+  DECLARE BOOL prime
+  FOR (n=2, n<20, n=n+1)
+  START FOR
+    prime = "TRUE"
+    FOR (d=2, d*d<=n, d=d+1)
+    START FOR
+      IF (n % d == 0)
+      START IF
+        prime = "FALSE"
+      END IF
+    END FOR
+    IF (prime)
+    START IF
+      PRINT: n & "|"
+      count = count + 1
+    END IF
+  END FOR
+  PRINT: $ & "count: " & count
+END SCRIPT
+---- EXPECTED CONSOLE ----
+2|3|5|7|11|13|17|19|
+count: 8
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 4 — LOOPS WITH INCREMENT 1-2 FEATURES
+%% =============================================================================
+
+#### TEST 4.1 — SCAN the loop bound [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT n, i
+  SCAN: n
+  FOR (i=1, i<=n, i=i+1)
+  START FOR
+    PRINT: i
+  END FOR
+END SCRIPT
+---- INPUT ----
+4
+---- EXPECTED CONSOLE ----
+1234
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 4.2 — SCAN inside a loop [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i, x, sum=0
+  FOR (i=0, i<3, i=i+1)
+  START FOR
+    SCAN: x
+    sum = sum + x
+  END FOR
+  PRINT: "sum: " & sum
+END SCRIPT
+---- INPUT ----
+10
+20
+30
+---- EXPECTED CONSOLE ----
+sum: 60
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 4.3 — FLOAT loop variable [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE FLOAT x
+  FOR (x=0.5, x<2, x=x+0.5)
+  START FOR
+    PRINT: x & "|"
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+0.5|1|1.5|
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 4.4 — CHAR condition compares by character code [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE CHAR c='a'
+  DECLARE INT i=0
+  REPEAT WHEN (c < 'd' AND i < 3)
+  START REPEAT
+    PRINT: c
+    i = i + 1
+    IF (i == 1)
+    START IF
+      c = 'b'
+    END IF
+    ELSE IF (i == 2)
+    START IF
+      c = 'c'
+    END IF
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+abc
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 4.5 — Escapes, $ and unary minus in the body [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=1, i<=2, i=i+1)
+  START FOR
+    PRINT: [[] & -i & []] & [#] & $
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+[-1]#
+[-2]#
+
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 4.6 — Arithmetic in the header [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i, limit=3
+  FOR (i=(limit*2)/3, i<limit*3, i=i*2)
+  START FOR
+    PRINT: i & "|"
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+2|4|8|
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 4.7 — Factorial of 10 [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i, f=1
+  FOR (i=2, i<=10, i=i+1)
+  START FOR
+    f = f * i
+  END FOR
+  PRINT: "10! = " & f
+END SCRIPT
+---- EXPECTED CONSOLE ----
+10! = 3628800
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 5 — PARSE ERRORS
+%% =============================================================================
+
+#### TEST 5.1 — REPEAT without WHEN [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=0
+  REPEAT (i < 3)
+  START REPEAT
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected 'WHEN' after 'REPEAT'.
+---- END ----
+
+#### TEST 5.2 — REPEAT WHEN without parentheses [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=0
+  REPEAT WHEN i < 3
+  START REPEAT
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected '(' after 'REPEAT WHEN'.
+---- END ----
+
+#### TEST 5.3 — REPEAT WHEN with an empty condition [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=0
+  REPEAT WHEN ()
+  START REPEAT
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected an expression, but found ')'.
+---- END ----
+
+#### TEST 5.4 — Missing ')' after the REPEAT WHEN condition [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=0
+  REPEAT WHEN (i < 3
+  START REPEAT
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected ')' after the REPEAT WHEN condition.
+---- END ----
+
+#### TEST 5.5 — Missing START REPEAT [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=0
+  REPEAT WHEN (i < 3)
+    i = i + 1
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 5: Expected 'START REPEAT'.
+---- END ----
+
+#### TEST 5.6 — Missing END REPEAT [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=0
+  REPEAT WHEN (i < 3)
+  START REPEAT
+    i = i + 1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 7: Expected 'END REPEAT'.
+---- END ----
+
+#### TEST 5.7 — START IF / END IF used for a REPEAT body [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=0
+  REPEAT WHEN (i < 3)
+  START IF
+    i = i + 1
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 5: Expected 'START REPEAT'.
+---- END ----
+
+#### TEST 5.8 — Nested blocks closed in the wrong order [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i, j
+  FOR (i=0, i<2, i=i+1)
+  START FOR
+    REPEAT WHEN (j < 2)
+    START REPEAT
+      j = j + 1
+    END FOR
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 9: Expected 'END REPEAT'.
+---- END ----
+
+#### TEST 5.9 — FOR without parentheses [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR i=1, i<3, i=i+1
+  START FOR
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected '(' after 'FOR'.
+---- END ----
+
+#### TEST 5.10 — FOR with semicolons instead of commas [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=1; i<3; i=i+1)
+  START FOR
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected ',' after the FOR initialization.
+---- END ----
+
+#### TEST 5.11 — FOR with only two parts [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=1, i<3)
+  START FOR
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected ',' after the FOR condition.
+---- END ----
+
+#### TEST 5.12 — FOR with a fourth part [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=1, i<3, i=i+1, i=i+1)
+  START FOR
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected ')' after the FOR update.
+---- END ----
+
+#### TEST 5.13 — FOR initialization is not an assignment [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=0
+  FOR (i, i<3, i=i+1)
+  START FOR
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: The FOR initialization must be an assignment.
+---- END ----
+
+#### TEST 5.14 — FOR update is not an assignment [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=0, i<3, i+1)
+  START FOR
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: The FOR update must be an assignment.
+---- END ----
+
+#### TEST 5.15 — Missing START FOR [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=0, i<3, i=i+1)
+    PRINT: i
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 5: Expected 'START FOR'.
+---- END ----
+
+#### TEST 5.16 — Missing END FOR [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=0, i<3, i=i+1)
+  START FOR
+    PRINT: i
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 7: Expected 'END FOR'.
+---- END ----
+
+#### TEST 5.17 — Extra text after the FOR header [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=0, i<3, i=i+1) START FOR
+    PRINT: i
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected end of line after FOR header.
+---- END ----
+
+#### TEST 5.18 — DECLARE inside a loop body [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=0, i<3, i=i+1)
+  START FOR
+    DECLARE INT k
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 6: DECLARE must come immediately after 'START SCRIPT', before any other statement.
+---- END ----
+
+#### TEST 5.19 — Stray END FOR with no FOR [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=0
+  PRINT: i
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 5: Expected 'END SCRIPT'.
+---- END ----
+
+#### TEST 5.20 — Parse error in a loop that would never run [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=0
+  PRINT: "before"
+  REPEAT WHEN (i > 100)
+  START REPEAT
+    PRINT "missing colon"
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 7: Expected ':' after 'PRINT'.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 6 — RUNTIME ERRORS AND THE PASS LIMIT
+%% =============================================================================
+
+#### TEST 6.1 — REPEAT WHEN condition is an INT [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=1
+  REPEAT WHEN (i)
+  START REPEAT
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: 'REPEAT' needs a BOOL condition, not INT.
+---- END ----
+
+#### TEST 6.2 — FOR condition is a string that is not "TRUE"/"FALSE" [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=0, "yes", i=i+1)
+  START FOR
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: 'FOR' needs a BOOL condition, not a string.
+---- END ----
+
+#### TEST 6.3 — Loop variable has no value yet [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  REPEAT WHEN (i < 3)
+  START REPEAT
+    i = i + 1
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: variable 'i' has no value yet.
+---- END ----
+
+#### TEST 6.4 — FOR uses an undeclared variable [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (k=0, k<3, k=k+1)
+  START FOR
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: variable 'k' is not declared.
+---- END ----
+
+#### TEST 6.5 — Error in the update keeps the output of the first pass [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=1, i<5, i=i+0.5)
+  START FOR
+    PRINT: i
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+1
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: cannot assign FLOAT to INT variable 'i'.
+---- END ----
+
+#### TEST 6.6 — Error on a later pass keeps the earlier output [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=3, i>=0, i=i-1)
+  START FOR
+    PRINT: 6 / i & "|"
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+2|3|6|
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 6: division by zero.
+---- END ----
+
+#### TEST 6.7 — Endless REPEAT WHEN stops at the limit [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=0
+  REPEAT WHEN ("TRUE")
+  START REPEAT
+    i = i + 1
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: 'REPEAT' loop ran more than 1000 times, it might never end.
+---- END ----
+
+#### TEST 6.8 — Forgotten step: the loop never ends [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=1
+  REPEAT WHEN (i <= 5)
+  START REPEAT
+    PRINT: ""
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: 'REPEAT' loop ran more than 1000 times, it might never end.
+---- END ----
+
+#### TEST 6.9 — Exactly 1000 passes is allowed [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i, count=0
+  FOR (i=1, i<=1000, i=i+1)
+  START FOR
+    count = count + 1
+  END FOR
+  PRINT: count
+END SCRIPT
+---- EXPECTED CONSOLE ----
+1000
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 6.10 — 1001 passes is an error [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i, count=0
+  FOR (i=1, i<=1001, i=i+1)
+  START FOR
+    count = count + 1
+  END FOR
+  PRINT: count
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: 'FOR' loop ran more than 1000 times, it might never end.
+---- END ----
+
+#### TEST 6.11 — The limit counts each loop on its own (nested 40 x 40) [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i, j, count=0
+  FOR (i=0, i<40, i=i+1)
+  START FOR
+    FOR (j=0, j<40, j=j+1)
+    START FOR
+      count = count + 1
+    END FOR
+  END FOR
+  PRINT: count
+END SCRIPT
+---- EXPECTED CONSOLE ----
+1600
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 6.12 — Body that never runs cannot error [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=0, i<0, i=i+1)
+  START FOR
+    PRINT: 1 / 0
+  END FOR
+  PRINT: "fine"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+fine
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 6.13 — Wrong SCAN input inside a loop [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i, x
+  FOR (i=0, i<2, i=i+1)
+  START FOR
+    SCAN: x
+    PRINT: x & "|"
+  END FOR
+END SCRIPT
+---- INPUT ----
+5
+abc
+---- EXPECTED CONSOLE ----
+5|
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 6: input 'abc' is not a valid INT for 'x'.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 7 — RESERVED WORDS FOR / REPEAT / WHEN
+%% =============================================================================
+
+#### TEST 7.1 — FOR as a variable name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT FOR=1
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.2 — REPEAT as a variable name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.3 — WHEN as a variable name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL WHEN="TRUE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.4 — Lowercase names are ordinary variables [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT for=1, repeat=2, when=3
+  PRINT: for + repeat + when
+END SCRIPT
+---- EXPECTED CONSOLE ----
+6
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 7.5 — Lowercase for is not a keyword [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  for (i=0, i<3, i=i+1)
+  START FOR
+  END FOR
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected a statement, but found 'for'.
+---- END ----
+
+#### TEST 7.6 — Lowercase when [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i=0
+  REPEAT when (i < 3)
+  START REPEAT
+  END REPEAT
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected 'WHEN' after 'REPEAT'.
+---- END ----
+
+#### TEST 7.7 — Mixed-case End For [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT i
+  FOR (i=0, i<3, i=i+1)
+  START FOR
+    PRINT: i
+  End For
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 7: Expected a statement, but found 'End'.
+---- END ----

@@ -1,0 +1,1697 @@
+%% =============================================================================
+%%  LEXOR — INCREMENT 3: IF / ELSE IF / ELSE TEST CASES (including nested)
+%% =============================================================================
+%%
+%%    LEVEL 0   IF alone (true, false, empty body, condition forms).
+%%    LEVEL 1   IF-ELSE.
+%%    LEVEL 2   ELSE IF chains.
+%%    LEVEL 3   Nested IFs.
+%%    LEVEL 4   IF together with the increment 1-2 features (SCAN, arithmetic,
+%%              assignment, PRINT formatting).
+%%    LEVEL 5   Parse errors.
+%%    LEVEL 6   Runtime errors (and errors that must NOT happen).
+%%    LEVEL 7   Reserved words IF / ELSE: as names, and not capitalized.
+%%
+%%  GRAMMAR UNDER TEST
+%%    IF (<BOOL expression>)
+%%    START IF
+%%      <statements>
+%%    END IF
+%%    [ELSE IF (<BOOL expression>)
+%%    START IF
+%%      <statements>
+%%    END IF]*
+%%    [ELSE
+%%    START IF
+%%      <statements>
+%%    END IF]
+%%
+%%  RULES THE EXPECTATIONS FOLLOW
+%%    * The whole condition sits inside ONE pair of parentheses, as the spec
+%%      writes it. `IF (a) AND (b)` is a parse error; write `IF (a AND b)`.
+%%    * The condition must be a BOOL. "TRUE" / "FALSE" strings count (same as
+%%      AND / OR / NOT). Anything else is a runtime error on the IF line.
+%%    * A BOOL can be compared with "TRUE" / "FALSE" using == and <>, in
+%%      either order (`flag == "TRUE"`). Other strings and the ordering
+%%      operators (< > <= >=) are still runtime errors.
+%%    * Only the first true branch of a chain runs; later conditions are not
+%%      evaluated, and statements in branches that do not run cannot error.
+%%    * Empty bodies (START IF directly followed by END IF) are allowed.
+%%    * DECLARE inside a body is a parse error (declarations only at the top).
+%%    * The whole program is parsed before anything runs, so a parse error in
+%%      a branch that would never run still stops the program.
+%%
+%%  HOW TO USE
+%%    Copy everything between "---- CODE ----" and the next "----" marker into
+%%    the editor and press RUN. If there is an "---- INPUT ----" section, type
+%%    that text into the SCAN box and press Enter when asked.
+%%      * "---- EXPECTED CONSOLE ----"   exact console text; "(no output)" means
+%%                                       the console stays empty.
+%%      * "---- EXPECTED ERROR LOG ----" the single row in the error log as
+%%                                       Type | Message.
+%%    Line numbers count from "SCRIPT AREA" = line 1.
+%%
+%%  TAGS:  [VALID] must run.  [ERROR] must be rejected with that message.
+%%         [QUESTION] current behavior that may still need a decision.
+%%
+%%  NOTE: these expectations are worked out by hand from the language rules
+%%  and the current error messages in Parser.cs / Interpreter.cs. They have
+%%  NOT been run.
+%% =============================================================================
+
+
+%% =============================================================================
+%%  LEVEL 0 — IF ALONE
+%% =============================================================================
+
+#### TEST 0.1 — True condition runs the body [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=5
+  IF (a > 3)
+  START IF
+    PRINT: "big"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+big
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.2 — False condition skips the body [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a > 3)
+  START IF
+    PRINT: "big"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.3 — Statements before and after the IF still run [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=5
+  PRINT: "before" & $
+  IF (a == 5)
+  START IF
+    PRINT: "inside" & $
+  END IF
+  PRINT: "after"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+before
+inside
+after
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.4 — Several statements in one body [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=2, b=0
+  IF (a < 10)
+  START IF
+    b = a * 3
+    a = a + 1
+    PRINT: a & " " & b
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+3 6
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.5 — Empty body is allowed [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a > 0)
+  START IF
+  END IF
+  PRINT: "done"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+done
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.6 — BOOL variable as the condition [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL t="TRUE"
+  IF (t)
+  START IF
+    PRINT: "yes"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+yes
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.7 — "TRUE" / "FALSE" strings as the condition [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  IF ("TRUE")
+  START IF
+    PRINT: "A"
+  END IF
+  IF ("FALSE")
+  START IF
+    PRINT: "B"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+A
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.8 — Logical condition with AND / NOT [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=3, b=8
+  IF (a < b AND NOT (b == 10))
+  START IF
+    PRINT: "ok"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+ok
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.9 — OR short-circuits inside a condition (no division by zero) [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1, z=0
+  IF (a == 1 OR 10 / z > 0)
+  START IF
+    PRINT: "safe"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+safe
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.10 — Comments and blank lines around the IF [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  %% check a
+  IF (a == 1)   %% the condition
+
+  START IF
+    PRINT: "one"   %% the body
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+one
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.11 — Extra parentheses inside the condition [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (((a + 1) * 2 == 4))
+  START IF
+    PRINT: "yes"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+yes
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 0.12 — CHAR comparison as the condition [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE CHAR c='b'
+  IF (c > 'a')
+  START IF
+    PRINT: c & " comes after a"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+b comes after a
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 1 — IF-ELSE
+%% =============================================================================
+
+#### TEST 1.1 — True condition takes the IF branch [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=4
+  IF (a % 2 == 0)
+  START IF
+    PRINT: "even"
+  END IF
+  ELSE
+  START IF
+    PRINT: "odd"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+even
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 1.2 — False condition takes the ELSE branch [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=7
+  IF (a % 2 == 0)
+  START IF
+    PRINT: "even"
+  END IF
+  ELSE
+  START IF
+    PRINT: "odd"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+odd
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 1.3 — Both branches assign; the value is used after the IF [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=-5, abs
+  IF (a < 0)
+  START IF
+    abs = -a
+  END IF
+  ELSE
+  START IF
+    abs = a
+  END IF
+  PRINT: "abs=" & abs
+END SCRIPT
+---- EXPECTED CONSOLE ----
+abs=5
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 1.4 — Empty ELSE body [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 2)
+  START IF
+    PRINT: "two"
+  END IF
+  ELSE
+  START IF
+  END IF
+  PRINT: "done"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+done
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 1.5 — Empty IF body, ELSE runs [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 2)
+  START IF
+  END IF
+  ELSE
+  START IF
+    PRINT: "else"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+else
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 1.6 — Two independent IF-ELSE statements in a row [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1)
+  START IF
+    PRINT: "x"
+  END IF
+  ELSE
+  START IF
+    PRINT: "y"
+  END IF
+  IF (a == 2)
+  START IF
+    PRINT: "x"
+  END IF
+  ELSE
+  START IF
+    PRINT: "y"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+xy
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 1.7 — Comment line between END IF and ELSE [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=0
+  IF (a > 0)
+  START IF
+    PRINT: "positive"
+  END IF
+  %% otherwise
+  ELSE
+  START IF
+    PRINT: "not positive"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+not positive
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 2 — ELSE IF CHAINS
+%% =============================================================================
+%%  Tests 2.1 - 2.4 use the same program with a different score.
+
+#### TEST 2.1 — Chain: second branch matches [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT score=85
+  IF (score >= 90)
+  START IF
+    PRINT: "A"
+  END IF
+  ELSE IF (score >= 80)
+  START IF
+    PRINT: "B"
+  END IF
+  ELSE IF (score >= 70)
+  START IF
+    PRINT: "C"
+  END IF
+  ELSE
+  START IF
+    PRINT: "F"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+B
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 2.2 — Chain: only the FIRST true branch runs (score=95) [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT score=95
+  IF (score >= 90)
+  START IF
+    PRINT: "A"
+  END IF
+  ELSE IF (score >= 80)
+  START IF
+    PRINT: "B"
+  END IF
+  ELSE IF (score >= 70)
+  START IF
+    PRINT: "C"
+  END IF
+  ELSE
+  START IF
+    PRINT: "F"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+A
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 2.3 — Chain: last ELSE IF matches (score=70) [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT score=70
+  IF (score >= 90)
+  START IF
+    PRINT: "A"
+  END IF
+  ELSE IF (score >= 80)
+  START IF
+    PRINT: "B"
+  END IF
+  ELSE IF (score >= 70)
+  START IF
+    PRINT: "C"
+  END IF
+  ELSE
+  START IF
+    PRINT: "F"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+C
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 2.4 — Chain: nothing matches, final ELSE runs (score=10) [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT score=10
+  IF (score >= 90)
+  START IF
+    PRINT: "A"
+  END IF
+  ELSE IF (score >= 80)
+  START IF
+    PRINT: "B"
+  END IF
+  ELSE IF (score >= 70)
+  START IF
+    PRINT: "C"
+  END IF
+  ELSE
+  START IF
+    PRINT: "F"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+F
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 2.5 — ELSE IF without a final ELSE, nothing matches [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=0
+  IF (a > 0)
+  START IF
+    PRINT: "positive"
+  END IF
+  ELSE IF (a < 0)
+  START IF
+    PRINT: "negative"
+  END IF
+  PRINT: "end"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+end
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 2.6 — Later conditions are not evaluated (no division by zero) [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1, z=0
+  IF (a == 1)
+  START IF
+    PRINT: "first"
+  END IF
+  ELSE IF (10 / z == 1)
+  START IF
+    PRINT: "second"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+first
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 3 — NESTED IFs
+%% =============================================================================
+
+#### TEST 3.1 — IF inside IF, both true [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=5, b=10
+  IF (a > 0)
+  START IF
+    PRINT: "outer" & $
+    IF (b > 0)
+    START IF
+      PRINT: "inner" & $
+    END IF
+    PRINT: "outer again"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+outer
+inner
+outer again
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 3.2 — Outer false skips the inner IF entirely [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=-5, b=10
+  IF (a > 0)
+  START IF
+    PRINT: "outer" & $
+    IF (b > 0)
+    START IF
+      PRINT: "inner" & $
+    END IF
+    PRINT: "outer again"
+  END IF
+  PRINT: "end"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+end
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 3.3 — Outer true, inner false [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=5, b=-10
+  IF (a > 0)
+  START IF
+    PRINT: "outer" & $
+    IF (b > 0)
+    START IF
+      PRINT: "inner" & $
+    END IF
+    PRINT: "outer again"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+outer
+outer again
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 3.4 — IF-ELSE nested in both branches (a=3, b=-4) [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=3, b=-4
+  IF (a > 0)
+  START IF
+    IF (b > 0)
+    START IF
+      PRINT: "++"
+    END IF
+    ELSE
+    START IF
+      PRINT: "+-"
+    END IF
+  END IF
+  ELSE
+  START IF
+    IF (b > 0)
+    START IF
+      PRINT: "-+"
+    END IF
+    ELSE
+    START IF
+      PRINT: "--"
+    END IF
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
++-
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 3.5 — Same program, outer ELSE branch (a=-3, b=4) [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=-3, b=4
+  IF (a > 0)
+  START IF
+    IF (b > 0)
+    START IF
+      PRINT: "++"
+    END IF
+    ELSE
+    START IF
+      PRINT: "+-"
+    END IF
+  END IF
+  ELSE
+  START IF
+    IF (b > 0)
+    START IF
+      PRINT: "-+"
+    END IF
+    ELSE
+    START IF
+      PRINT: "--"
+    END IF
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+-+
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 3.6 — Three levels deep [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1, b=2, c=3
+  IF (a == 1)
+  START IF
+    PRINT: "L1 "
+    IF (b == 2)
+    START IF
+      PRINT: "L2 "
+      IF (c == 3)
+      START IF
+        PRINT: "L3"
+      END IF
+    END IF
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+L1 L2 L3
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 3.7 — IF-ELSE nested inside an ELSE IF branch [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x=15
+  IF (x < 10)
+  START IF
+    PRINT: "small"
+  END IF
+  ELSE IF (x < 20)
+  START IF
+    IF (x % 2 == 0)
+    START IF
+      PRINT: "medium even"
+    END IF
+    ELSE
+    START IF
+      PRINT: "medium odd"
+    END IF
+  END IF
+  ELSE
+  START IF
+    PRINT: "large"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+medium odd
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 3.8 — Inner condition sees an assignment made in the outer body [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1)
+  START IF
+    a = 2
+    IF (a == 2)
+    START IF
+      PRINT: "saw the new value"
+    END IF
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+saw the new value
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 4 — IF WITH THE INCREMENT 1-2 FEATURES
+%% =============================================================================
+
+#### TEST 4.1 — Largest of three numbers [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=4, b=9, c=7, max
+  IF (a >= b AND a >= c)
+  START IF
+    max = a
+  END IF
+  ELSE IF (b >= c)
+  START IF
+    max = b
+  END IF
+  ELSE
+  START IF
+    max = c
+  END IF
+  PRINT: "max = " & max
+END SCRIPT
+---- EXPECTED CONSOLE ----
+max = 9
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 4.2 — SCAN, then decide [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT n
+  SCAN: n
+  IF (n % 2 == 0)
+  START IF
+    PRINT: n & " is even"
+  END IF
+  ELSE
+  START IF
+    PRINT: n & " is odd"
+  END IF
+END SCRIPT
+---- INPUT ----
+7
+---- EXPECTED CONSOLE ----
+7 is odd
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 4.3 — SCAN inside a branch that runs [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1, n
+  IF (a == 1)
+  START IF
+    SCAN: n
+    PRINT: "got " & n
+  END IF
+END SCRIPT
+---- INPUT ----
+42
+---- EXPECTED CONSOLE ----
+got 42
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 4.4 — SCAN inside a branch that does NOT run asks for nothing [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=2, n
+  IF (a == 1)
+  START IF
+    SCAN: n
+  END IF
+  PRINT: "skipped"
+END SCRIPT
+---- INPUT ----
+(none: the SCAN box must not be enabled)
+---- EXPECTED CONSOLE ----
+skipped
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 4.5 — Computed BOOL, chained assignment in the body [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=3, b, c
+  DECLARE BOOL big="FALSE"
+  big = a * a > 5
+  IF (big)
+  START IF
+    b = c = a * 2
+  END IF
+  PRINT: b & "," & c & "," & big
+END SCRIPT
+---- EXPECTED CONSOLE ----
+6,6,TRUE
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 4.6 — Escapes and $ inside a body [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE CHAR c='x'
+  IF (c == 'x')
+  START IF
+    PRINT: [[] & c & []] & $ & [#] & "ok"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+[x]
+#ok
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 4.7 — FLOAT compared with an INT literal [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE FLOAT f=2.5
+  IF (f > 2)
+  START IF
+    PRINT: "yes " & f
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+yes 2.5
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 4.8 — NOT on a BOOL variable [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL done="FALSE"
+  IF (NOT done)
+  START IF
+    PRINT: "not done"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+not done
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 5 — PARSE ERRORS (nothing runs, console stays empty)
+%% =============================================================================
+
+#### TEST 5.1 — Condition without parentheses [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF a == 1
+  START IF
+    PRINT: a
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected '(' after 'IF'.
+---- END ----
+
+#### TEST 5.2 — Missing ')' [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1
+  START IF
+    PRINT: a
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected ')' after the IF condition.
+---- END ----
+
+#### TEST 5.3 — Empty condition [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF ()
+  START IF
+    PRINT: a
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected an expression, but found ')'.
+---- END ----
+
+#### TEST 5.4 — Statement on the same line as the condition [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1) PRINT: a
+  START IF
+    PRINT: a
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected end of line after IF condition.
+---- END ----
+
+#### TEST 5.5 — AND outside the condition's parentheses [ERROR] [QUESTION]
+%% The spec writes IF (<BOOL expression>), so the parentheses must hold the
+%% whole condition. Write IF (a == 1 AND a < 5) instead.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1) AND (a < 5)
+  START IF
+    PRINT: a
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected end of line after IF condition.
+---- END ----
+
+#### TEST 5.6 — Missing START IF [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1)
+    PRINT: a
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 5: Expected 'START IF'.
+---- END ----
+
+#### TEST 5.7 — START SCRIPT used instead of START IF [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1)
+  START SCRIPT
+    PRINT: a
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 5: Expected 'START IF'.
+---- END ----
+
+#### TEST 5.8 — Missing END IF (found at END SCRIPT) [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1)
+  START IF
+    PRINT: a
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 7: Expected 'END IF'.
+---- END ----
+
+#### TEST 5.9 — Missing inner END IF in a nested IF [ERROR]
+%% The one END IF on line 9 closes the INNER IF, so the outer IF is the one
+%% left open, and that is noticed at END SCRIPT.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1)
+  START IF
+    IF (a == 1)
+    START IF
+      PRINT: a
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 10: Expected 'END IF'.
+---- END ----
+
+#### TEST 5.10 — One END IF too many [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1)
+  START IF
+    PRINT: a
+  END IF
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 8: Expected 'END SCRIPT'.
+---- END ----
+
+#### TEST 5.11 — END without IF [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1)
+  START IF
+    PRINT: a
+  END
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 7: Expected 'END IF'.
+---- END ----
+
+#### TEST 5.12 — ELSE without an IF [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  PRINT: a
+  ELSE
+  START IF
+    PRINT: a
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 5: 'ELSE' without a matching 'IF'.
+---- END ----
+
+#### TEST 5.13 — Two ELSE blocks on one IF [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1)
+  START IF
+    PRINT: "one"
+  END IF
+  ELSE
+  START IF
+    PRINT: "two"
+  END IF
+  ELSE
+  START IF
+    PRINT: "three"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 12: 'ELSE' without a matching 'IF'.
+---- END ----
+
+#### TEST 5.14 — ELSE on the same line as END IF [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1)
+  START IF
+    PRINT: "one"
+  END IF ELSE
+  START IF
+    PRINT: "two"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 7: Expected end of line after 'END IF'.
+---- END ----
+
+#### TEST 5.15 — Statement on the same line as ELSE [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1)
+  START IF
+    PRINT: "one"
+  END IF
+  ELSE PRINT: "two"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 8: Expected end of line after 'ELSE'.
+---- END ----
+
+#### TEST 5.16 — ELSE IF without parentheses [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1)
+  START IF
+    PRINT: "one"
+  END IF
+  ELSE IF a == 2
+  START IF
+    PRINT: "two"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 8: Expected '(' after 'IF'.
+---- END ----
+
+#### TEST 5.17 — DECLARE inside an IF body [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1)
+  START IF
+    DECLARE INT b=2
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 6: DECLARE must come immediately after 'START SCRIPT', before any other statement.
+---- END ----
+
+#### TEST 5.18 — Bare expression inside a body [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1)
+  START IF
+    a + 1
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 6: Expected a statement, but found 'a'.
+---- END ----
+
+#### TEST 5.19 — Parse error in a branch that would never run [ERROR]
+%% The whole program is parsed first, so even line 4 never prints.
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  PRINT: "start"
+  IF (a == 2)
+  START IF
+    PRINT:
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 7: Expected an expression, but the line ended.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 6 — RUNTIME ERRORS
+%% =============================================================================
+
+#### TEST 6.1 — INT condition [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a)
+  START IF
+    PRINT: "yes"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: 'IF' needs a BOOL condition, not INT.
+---- END ----
+
+#### TEST 6.2 — String condition that is not "TRUE" / "FALSE" [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  IF ("yes")
+  START IF
+    PRINT: "yes"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 3: 'IF' needs a BOOL condition, not a string.
+---- END ----
+
+#### TEST 6.3 — CHAR condition [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE CHAR c='T'
+  IF (c)
+  START IF
+    PRINT: "yes"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: 'IF' needs a BOOL condition, not CHAR.
+---- END ----
+
+#### TEST 6.4 — BOOL variable with no value yet [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL flag
+  IF (flag)
+  START IF
+    PRINT: "yes"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: variable 'flag' has no value yet.
+---- END ----
+
+#### TEST 6.5 — Undeclared variable in the condition [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  IF (zz > 1)
+  START IF
+    PRINT: "yes"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 3: variable 'zz' is not declared.
+---- END ----
+
+#### TEST 6.6 — Mismatched comparison in the condition [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 'x')
+  START IF
+    PRINT: "yes"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: cannot compare INT with CHAR.
+---- END ----
+
+#### TEST 6.7 — Bad ELSE IF condition is reported on its own line [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  PRINT: "checking"
+  IF (a == 2)
+  START IF
+    PRINT: "two"
+  END IF
+  ELSE IF (a)
+  START IF
+    PRINT: "one"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+checking
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 9: 'IF' needs a BOOL condition, not INT.
+---- END ----
+
+#### TEST 6.8 — Error inside a running body keeps the earlier output [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=10, z=0
+  IF (a > 5)
+  START IF
+    PRINT: "dividing"
+    a = a / z
+    PRINT: "never"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+dividing
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 7: division by zero.
+---- END ----
+
+#### TEST 6.9 — Error inside a nested body reports the inner line [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  DECLARE CHAR c='x'
+  IF (a == 1)
+  START IF
+    IF (a == 1)
+    START IF
+      a = c
+    END IF
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 9: cannot assign CHAR to INT variable 'a'.
+---- END ----
+
+#### TEST 6.10 — A runtime error in a branch that does NOT run never happens [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=10, z=0
+  IF (a < 5)
+  START IF
+    a = a / z
+  END IF
+  ELSE
+  START IF
+    PRINT: "safe"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+safe
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 6.11 — BOOL variable == "TRUE" / "FALSE" [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL flag="TRUE", done="FALSE"
+  IF (flag == "TRUE")
+  START IF
+    PRINT: "flag on" & $
+  END IF
+  IF (done == "TRUE")
+  START IF
+    PRINT: "never"
+  END IF
+  ELSE
+  START IF
+    PRINT: "not done" & $
+  END IF
+  IF ("FALSE" == done)
+  START IF
+    PRINT: "reversed"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+flag on
+not done
+reversed
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 6.12 — BOOL variable <> "TRUE" / "FALSE" [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL flag="TRUE"
+  IF (flag <> "FALSE")
+  START IF
+    PRINT: "flag on" & $
+  END IF
+  IF (flag <> "TRUE")
+  START IF
+    PRINT: "never"
+  END IF
+  ELSE IF ("TRUE" <> flag)
+  START IF
+    PRINT: "never"
+  END IF
+  ELSE
+  START IF
+    PRINT: "same"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+flag on
+same
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 6.13 — BOOL compared with "TRUE": result printed and stored [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL flag="FALSE", same
+  same = (flag == "FALSE")
+  PRINT: same & " " & (flag <> "FALSE")
+END SCRIPT
+---- EXPECTED CONSOLE ----
+TRUE FALSE
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 6.14 — BOOL compared with a string that is not "TRUE" / "FALSE" [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL flag="TRUE"
+  IF (flag == "yes")
+  START IF
+    PRINT: "yes"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: cannot compare BOOL with a string.
+---- END ----
+
+#### TEST 6.15 — Lowercase "true" is not a BOOL value [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL flag="TRUE"
+  IF (flag == "true")
+  START IF
+    PRINT: "yes"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: cannot compare BOOL with a string.
+---- END ----
+
+#### TEST 6.16 — Ordering a BOOL against "TRUE" is still an error [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL flag="TRUE"
+  IF (flag > "FALSE")
+  START IF
+    PRINT: "yes"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Runtime error | Line 4: '>' cannot order BOOL values; only == and <> work on them.
+---- END ----
+
+
+%% =============================================================================
+%%  LEVEL 7 — RESERVED WORDS IF / ELSE
+%% =============================================================================
+
+#### TEST 7.1 — IF used as a variable name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.2 — ELSE used as a variable name [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE BOOL ELSE="TRUE"
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 3: Expected a variable name.
+---- END ----
+
+#### TEST 7.3 — Lowercase if / else are ordinary names [VALID]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT if=1, else=2
+  PRINT: if + else
+END SCRIPT
+---- EXPECTED CONSOLE ----
+3
+---- EXPECTED ERROR LOG ----
+OK | No error.
+---- END ----
+
+#### TEST 7.4 — Lowercase if is not the keyword [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  if (a == 1)
+  START IF
+    PRINT: a
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 4: Expected a statement, but found 'if'.
+---- END ----
+
+#### TEST 7.5 — Lowercase start if [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1)
+  start if
+    PRINT: a
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 5: Expected 'START IF'.
+---- END ----
+
+#### TEST 7.6 — Mixed-case End If [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 1)
+  START IF
+    PRINT: a
+  End If
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 7: Expected a statement, but found 'End'.
+---- END ----
+
+#### TEST 7.7 — Mixed-case Else [ERROR]
+---- CODE ----
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=1
+  IF (a == 2)
+  START IF
+    PRINT: "two"
+  END IF
+  Else
+  START IF
+    PRINT: "other"
+  END IF
+END SCRIPT
+---- EXPECTED CONSOLE ----
+(no output)
+---- EXPECTED ERROR LOG ----
+Parse error | Line 8: Expected a statement, but found 'Else'.
+---- END ----

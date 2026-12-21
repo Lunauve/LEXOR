@@ -1,0 +1,141 @@
+LEXOR — Increment 1 — Simple test cases
+=======================================
+
+Scope: program frame, DECLARE, assignment (incl. chained), PRINT (& $ [ ]),
+arithmetic, relational, logical. No SCAN, no control flow.
+
+5 GOOD programs (must run and print exactly the expected output) and
+5 BAD programs (must be rejected with an error, and print nothing else).
+Line numbers count from "SCRIPT AREA" = line 1.
+For bad cases only the error KIND and LINE are fixed; the exact wording of
+the message is up to the interpreter.
+
+
+-------------------------------------------------------------------------------
+GOOD 1 — declare with initializer, print it
+-------------------------------------------------------------------------------
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x=5
+  PRINT: x
+END SCRIPT
+
+Expected output:
+5
+
+
+-------------------------------------------------------------------------------
+GOOD 2 — chained assignment + concatenation
+-------------------------------------------------------------------------------
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a, b
+  a = b = 7
+  PRINT: a & "-" & b
+END SCRIPT
+
+Expected output:
+7-7
+
+
+-------------------------------------------------------------------------------
+GOOD 3 — arithmetic precedence and grouping
+-------------------------------------------------------------------------------
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT r
+  r = (2 + 3) * 4 - 10 / 2
+  PRINT: r
+END SCRIPT
+
+Expected output:
+15
+
+
+-------------------------------------------------------------------------------
+GOOD 4 — CHAR, escape codes, and $ newline
+-------------------------------------------------------------------------------
+SCRIPT AREA
+START SCRIPT
+  DECLARE CHAR c='A'
+  PRINT: [[] & c & []] & $ & "done"
+END SCRIPT
+
+Expected output:
+[A]
+done
+
+
+-------------------------------------------------------------------------------
+GOOD 5 — relational + logical into a BOOL
+-------------------------------------------------------------------------------
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT a=3, b=8
+  DECLARE BOOL ok="FALSE"
+  ok = (a < b AND NOT (b == 10))
+  PRINT: ok
+END SCRIPT
+
+Expected output:
+TRUE
+
+
+-------------------------------------------------------------------------------
+BAD 1 — missing END SCRIPT
+-------------------------------------------------------------------------------
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x=1
+  PRINT: x
+
+Expected: Parse error — END SCRIPT is missing (reported at end of file).
+
+
+-------------------------------------------------------------------------------
+BAD 2 — DECLARE after an executable statement
+-------------------------------------------------------------------------------
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x=1
+  PRINT: x
+  DECLARE INT y=2
+END SCRIPT
+
+Expected: Parse error on line 5 — declarations must come right after
+START SCRIPT. Nothing is printed (the "1" must NOT appear).
+
+
+-------------------------------------------------------------------------------
+BAD 3 — reserved word used as a variable name
+-------------------------------------------------------------------------------
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT PRINT=3
+END SCRIPT
+
+Expected: Parse error on line 3 — PRINT is reserved and cannot be a name.
+
+
+-------------------------------------------------------------------------------
+BAD 4 — assigning to an undeclared variable
+-------------------------------------------------------------------------------
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT x=1
+  y = 5
+END SCRIPT
+
+Expected: Runtime error on line 4 — y was never declared.
+
+
+-------------------------------------------------------------------------------
+BAD 5 — type mismatch (CHAR into INT)
+-------------------------------------------------------------------------------
+SCRIPT AREA
+START SCRIPT
+  DECLARE INT n=4
+  n = 'z'
+END SCRIPT
+
+Expected: Runtime error on line 4 — cannot assign a CHAR to an INT variable.

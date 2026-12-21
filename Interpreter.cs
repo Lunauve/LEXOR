@@ -1,6 +1,3 @@
-// Nullable scoped to this file only (see CLAUDE.md conventions), so runtime
-// values typed `object?` (null = "declared but never given a value") are
-// meaningful without flooding the WinForms code with warnings.
 #nullable enable
 
 using System;
@@ -10,10 +7,6 @@ using System.IO;
 
 namespace LEXOR
 {
-    // Thrown when a program that PARSED fine does something illegal while it
-    // runs: an undeclared variable, a type mismatch, division by zero, INT
-    // overflow. Like ParseException it carries a Token so the message names the
-    // source line, and it stops the program at the first error.
     public sealed class RuntimeException : Exception
     {
         public Token Token { get; }
@@ -24,35 +17,8 @@ namespace LEXOR
             Token = token;
         }
     }
-
-    // The INTERPRETER: the THIRD and final stage of the pipeline
-    // (lexer -> parser -> interpreter).
-    //
-    // Walks the ScriptProgram AST and runs it. Like AstPrinter it dispatches on
-    // the record types with C# 9 `switch` pattern matching (no visitor
-    // interface, by choice).
-    //
-    // RUNTIME VALUES are plain C# objects, one CLR type per LEXOR type:
-    //   INT   -> int     (4 bytes, overflow is an error, not a silent wrap)
-    //   FLOAT -> float   (4 bytes)
-    //   CHAR  -> char
-    //   BOOL  -> bool    (printed as TRUE / FALSE)
-    //   text  -> string  (string literals, `$`, escapes, and `&` results; no
-    //                     variable can hold one, but they flow through PRINT)
-    //
-    // LEXOR writes BOOL values as the strings "TRUE" / "FALSE". Those strings
-    // become real bools when stored in a BOOL variable, and are also accepted
-    // anywhere a BOOL is expected (AND / OR / NOT, == against a BOOL).
-    //
-    // Output goes to a TextWriter rather than straight to the GUI, so the
-    // interpreter knows nothing about WinForms and anything printed before a
-    // runtime error is already written when the error is thrown.
     public sealed class Interpreter
     {
-        // A declared variable: its fixed type (the Int/Float/Char/Bool keyword
-        // token type from its DECLARE) and its current value. Value is null until
-        // the variable is first given one. A class, not a record, because unlike
-        // the AST this is runtime state that changes on every assignment.
         private sealed class Variable
         {
             public TokenType DataType { get; }
@@ -67,19 +33,17 @@ namespace LEXOR
 
         private readonly TextWriter _output;
 
-        // Every variable in the program, by case-sensitive name. LEXOR has a
-        // single flat scope: all declarations sit at the top of the script.
+        private readonly Func<string>? _readInput;
+
         private readonly Dictionary<string, Variable> _variables =
             new Dictionary<string, Variable>(StringComparer.Ordinal);
 
-        public Interpreter(TextWriter output)
+        public Interpreter(TextWriter output, Func<string>? readInput = null)
         {
             _output = output;
+            _readInput = readInput;
         }
 
-        // Entry point. Runs the declarations in order, then the statements in
-        // order. Throws RuntimeException at the first runtime error; whatever was
-        // printed up to that point has already gone to the output writer.
         public void Execute(ScriptProgram program)
         {
             foreach (DeclarationStatement declaration in program.Declarations)
@@ -93,8 +57,6 @@ namespace LEXOR
             }
         }
 
-        // ======================== Statements ========================
-
         private void ExecuteStatement(Statement statement)
         {
             switch (statement)
@@ -104,14 +66,27 @@ namespace LEXOR
                     break;
 
                 case ExpressionStatement expressionStatement:
-                    // Always an assignment (the parser rejects anything else); the
-                    // value it produces is only needed inside chains, so drop it.
                     Evaluate(expressionStatement.Expression);
                     break;
 
                 case PrintStatement print:
-                    // PRINT adds no newline of its own; only `$` breaks a line.
                     _output.Write(Stringify(Evaluate(print.Value)));
+                    break;
+
+                case ScanStatement scan:
+                    ExecuteScan(scan);
+                    break;
+
+                case IfStatement ifStatement:
+                    ExecuteIf(ifStatement);
+                    break;
+
+                case ForStatement forStatement:
+                    ExecuteFor(forStatement);
+                    break;
+
+                case RepeatStatement repeat:
+                    ExecuteRepeat(repeat);
                     break;
 
                 default:
@@ -119,10 +94,145 @@ namespace LEXOR
             }
         }
 
-        // DECLARE <type> a, b=<expr>, ...
-        // Names are created left to right. Each initializer is evaluated BEFORE
-        // its own name exists, so `a=b, b=1` fails ('b' is not declared yet)
-        // while `a=10, b=a*2` works.
+        private const int MaximumLoopPasses = 1_000;
+
+        private void ExecuteIf(IfStatement ifStatement)
+        {
+            bool condition = EvaluateCondition(ifStatement.Keyword, ifStatement.Condition);
+            IReadOnlyList<Statement>? branch = condition ? ifStatement.ThenBranch : ifStatement.ElseBranch;
+            if (branch != null)
+            {
+                ExecuteBlock(branch);
+            }
+        }
+
+        private void ExecuteFor(ForStatement forStatement)
+        {
+            if (forStatement.Initialization != null)
+            {
+                Evaluate(forStatement.Initialization);
+            }
+
+            int passes = 0;
+            while (forStatement.Condition == null
+                || EvaluateCondition(forStatement.Keyword, forStatement.Condition))
+            {
+                CountPass(forStatement.Keyword, ref passes);
+                ExecuteBlock(forStatement.Body);
+                if (forStatement.Update != null)
+                {
+                    Evaluate(forStatement.Update);
+                }
+            }
+        }
+
+        private void ExecuteRepeat(RepeatStatement repeat)
+        {
+            int passes = 0;
+            while (EvaluateCondition(repeat.Keyword, repeat.Condition))
+            {
+                CountPass(repeat.Keyword, ref passes);
+                ExecuteBlock(repeat.Body);
+            }
+        }
+
+        private void CountPass(Token keyword, ref int passes)
+        {
+            passes++;
+            if (passes > MaximumLoopPasses)
+            {
+                throw Error(keyword,
+                    $"'{keyword.Lexeme}' loop ran more than {MaximumLoopPasses} times, it might never end.");
+            }
+        }
+
+        private bool EvaluateCondition(Token keyword, Expression conditionExpression)
+        {
+            object value = Evaluate(conditionExpression);
+            if (!TryGetBool(value, out bool condition))
+            {
+                throw Error(keyword, $"'{keyword.Lexeme}' needs a BOOL condition, not {DescribeType(value)}.");
+            }
+
+            return condition;
+        }
+
+        private void ExecuteBlock(IReadOnlyList<Statement> statements)
+        {
+            foreach (Statement statement in statements)
+            {
+                ExecuteStatement(statement);
+            }
+        }
+
+        private void ExecuteScan(ScanStatement scan)
+        {
+            var variables = new List<Variable>();
+            foreach (Token name in scan.Variables)
+            {
+                variables.Add(LookUp(name));
+            }
+
+            if (_readInput == null)
+            {
+                throw Error(scan.Keyword, "no input is available for SCAN.");
+            }
+
+            string[] pieces = _readInput().Split(',');
+            int expected = scan.Variables.Count;
+            if (pieces.Length != expected)
+            {
+                throw Error(scan.Keyword,
+                    $"SCAN expected {expected} value{(expected == 1 ? "" : "s")} but got {pieces.Length}.");
+            }
+
+            var values = new object[expected];
+            for (int index = 0; index < expected; index++)
+            {
+                values[index] = ParseInput(pieces[index].Trim(), variables[index].DataType, scan.Variables[index]);
+            }
+
+            for (int index = 0; index < expected; index++)
+            {
+                variables[index].Value = values[index];
+            }
+        }
+
+        private static object ParseInput(string text, TokenType dataType, Token name)
+        {
+            switch (dataType)
+            {
+                case TokenType.Int:
+                    if (int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int integer))
+                    {
+                        return integer;
+                    }
+                    break;
+
+                case TokenType.Float:
+                    if (float.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                            CultureInfo.InvariantCulture, out float number))
+                    {
+                        return number;
+                    }
+                    break;
+
+                case TokenType.Char:
+                    if (text.Length == 1)
+                    {
+                        return text[0];
+                    }
+                    break;
+
+                default:
+                    if (text == "TRUE") return true;
+                    if (text == "FALSE") return false;
+                    break;
+            }
+
+            throw Error(name, $"input '{text}' is not a valid {DataTypeName(dataType)} for '{name.Lexeme}'.");
+        }
+
         private void ExecuteDeclaration(DeclarationStatement declaration)
         {
             TokenType dataType = declaration.DataType.Type;
@@ -144,15 +254,12 @@ namespace LEXOR
             }
         }
 
-        // ======================== Expressions ========================
 
         private object Evaluate(Expression expression)
         {
             switch (expression)
             {
                 case LiteralExpression literal:
-                    // The parser only builds literals from literal tokens, `$`, and
-                    // escapes, so Value is never null.
                     return literal.Value!;
 
                 case VariableExpression variable:
@@ -161,11 +268,11 @@ namespace LEXOR
                 case AssignmentExpression assignment:
                     return EvaluateAssignment(assignment);
 
-                case GroupingExpression grouping:
-                    return Evaluate(grouping.Inner);
-
                 case UnaryExpression unary:
                     return EvaluateUnary(unary);
+
+                case ConcatenationExpression concatenation:
+                    return Stringify(Evaluate(concatenation.Left)) + Stringify(Evaluate(concatenation.Right));
 
                 case BinaryExpression binary:
                     return EvaluateBinary(binary);
@@ -173,8 +280,8 @@ namespace LEXOR
                 case LogicalExpression logical:
                     return EvaluateLogical(logical);
 
-                case ConcatenationExpression concatenation:
-                    return Stringify(Evaluate(concatenation.Left)) + Stringify(Evaluate(concatenation.Right));
+                case GroupingExpression grouping:
+                    return Evaluate(grouping.Inner);
 
                 default:
                     throw new InvalidOperationException($"Unhandled expression type {expression.GetType().Name}.");
@@ -191,10 +298,6 @@ namespace LEXOR
             return variable.Value;
         }
 
-        // Stores the value and returns what was STORED (after conversion), so in
-        // `x = y = 4` the outer assignment receives y's value. The right side is
-        // evaluated first, so in `x = c = 'a'` the CHAR assignment to c succeeds
-        // before the INT assignment to x fails.
         private object EvaluateAssignment(AssignmentExpression assignment)
         {
             object value = Evaluate(assignment.Value);
@@ -204,213 +307,209 @@ namespace LEXOR
             return stored;
         }
 
-        // Unary - and + (numbers only) and NOT (BOOL only).
         private object EvaluateUnary(UnaryExpression unary)
         {
             object operand = Evaluate(unary.Operand);
-            Token operatorToken = unary.Operator;
 
-            switch (operatorToken.Type)
+            if (unary.Operator.Type == TokenType.Not)
             {
-                case TokenType.Not:
-                    if (!TryGetBool(operand, out bool boolean))
-                    {
-                        throw Error(operatorToken, "'NOT' needs a BOOL operand.");
-                    }
-                    return !boolean;
+                return EvaluateNot(unary.Operator, operand);
+            }
 
-                case TokenType.Minus:
-                    if (operand is int negatedInteger)
-                    {
-                        // checked: -(-2147483648) does not fit in 4 bytes.
-                        return CheckedInteger(operatorToken, () => checked(-negatedInteger));
-                    }
-                    if (operand is float negatedFloat)
-                    {
-                        return -negatedFloat;
-                    }
-                    throw Error(operatorToken, "unary '-' needs a number.");
+            bool isNegation = unary.Operator.Type == TokenType.Minus;
 
-                case TokenType.Plus:
-                    if (operand is int || operand is float)
+            switch (operand)
+            {
+                case int integer:
+                    try
                     {
-                        return operand;
+                        return isNegation ? checked(-integer) : integer;
                     }
-                    throw Error(operatorToken, "unary '+' needs a number.");
+                    catch (OverflowException)
+                    {
+                        throw Error(unary.Operator, "INT overflow.");
+                    }
+
+                case float number:
+                    return isNegation ? -number : number;
 
                 default:
-                    throw new InvalidOperationException($"Unhandled unary operator {operatorToken.Type}.");
+                    throw Error(unary.Operator,
+                        $"unary '{unary.Operator.Lexeme}' needs a number, not {DescribeType(operand)}.");
             }
         }
 
-        // Arithmetic (* / % + -) and comparison (> < >= <= == <>).
+        private static object EvaluateNot(Token notOperator, object operand)
+        {
+            if (!TryGetBool(operand, out bool value))
+            {
+                throw Error(notOperator, $"'{notOperator.Lexeme}' needs a BOOL operand.");
+            }
+            return !value;
+        }
+
+        private object EvaluateLogical(LogicalExpression logical)
+        {
+            Token operatorToken = logical.Operator;
+
+            if (!TryGetBool(Evaluate(logical.Left), out bool left))
+            {
+                throw LogicalOperandError(operatorToken);
+            }
+
+            bool isAnd = operatorToken.Type == TokenType.And;
+            if (isAnd && !left) return false;
+            if (!isAnd && left) return true;
+
+            if (!TryGetBool(Evaluate(logical.Right), out bool right))
+            {
+                throw LogicalOperandError(operatorToken);
+            }
+            return right;
+        }
+
+        private static RuntimeException LogicalOperandError(Token operatorToken) =>
+            Error(operatorToken, $"'{operatorToken.Lexeme}' needs BOOL operands.");
+
         private object EvaluateBinary(BinaryExpression binary)
         {
             object left = Evaluate(binary.Left);
             object right = Evaluate(binary.Right);
             Token operatorToken = binary.Operator;
 
-            switch (operatorToken.Type)
+            if (IsComparison(operatorToken.Type))
             {
-                case TokenType.Plus:
-                case TokenType.Minus:
-                case TokenType.Star:
-                case TokenType.Slash:
-                case TokenType.Percent:
-                    return EvaluateArithmetic(operatorToken, left, right);
-
-                default:
-                    return EvaluateComparison(operatorToken, left, right);
+                return Compare(operatorToken, left, right);
             }
-        }
 
-        // Strongly typed arithmetic: both sides must be numbers.
-        //   INT op INT     -> INT   (/ truncates toward zero, overflow is an error)
-        //   FLOAT involved -> FLOAT (the INT side is widened)
-        // Dividing by zero is an error for both, even though C# floats would
-        // quietly give Infinity.
-        private object EvaluateArithmetic(Token operatorToken, object left, object right)
-        {
             if (!IsNumber(left) || !IsNumber(right))
             {
                 throw Error(operatorToken,
-                    $"'{operatorToken.Lexeme}' needs numbers, but got {DescribeType(left)} and {DescribeType(right)}.");
+                    $"'{operatorToken.Lexeme}' needs two numbers, not {DescribeType(left)} and {DescribeType(right)}.");
             }
-
-            bool isDivision = operatorToken.Type == TokenType.Slash || operatorToken.Type == TokenType.Percent;
 
             if (left is int leftInteger && right is int rightInteger)
             {
-                if (isDivision && rightInteger == 0)
-                {
-                    throw Error(operatorToken, "division by zero.");
-                }
-
-                return CheckedInteger(operatorToken, () =>
-                {
-                    switch (operatorToken.Type)
-                    {
-                        case TokenType.Plus: return checked(leftInteger + rightInteger);
-                        case TokenType.Minus: return checked(leftInteger - rightInteger);
-                        case TokenType.Star: return checked(leftInteger * rightInteger);
-                        case TokenType.Slash: return checked(leftInteger / rightInteger);
-                        default: return checked(leftInteger % rightInteger);
-                    }
-                });
+                return IntegerArithmetic(operatorToken, leftInteger, rightInteger);
             }
 
-            float leftFloat = ToFloat(left);
-            float rightFloat = ToFloat(right);
+            return FloatArithmetic(operatorToken, ToFloat(left), ToFloat(right));
+        }
 
-            if (isDivision && rightFloat == 0f)
+        private object IntegerArithmetic(Token operatorToken, int left, int right)
+        {
+            if ((operatorToken.Type == TokenType.Slash || operatorToken.Type == TokenType.Percent) && right == 0)
             {
-                throw Error(operatorToken, "division by zero.");
+                throw Error(operatorToken, DivisionByZeroMessage(operatorToken));
+            }
+
+            try
+            {
+                switch (operatorToken.Type)
+                {
+                    case TokenType.Plus: return checked(left + right);
+                    case TokenType.Minus: return checked(left - right);
+                    case TokenType.Star: return checked(left * right);
+                    case TokenType.Slash: return checked(left / right);
+                    case TokenType.Percent: return checked(left % right);
+                    default: throw UnsupportedOperator(operatorToken);
+                }
+            }
+            catch (OverflowException)
+            {
+                throw Error(operatorToken, "INT overflow.");
+            }
+        }
+
+        private object FloatArithmetic(Token operatorToken, float left, float right)
+        {
+            if ((operatorToken.Type == TokenType.Slash || operatorToken.Type == TokenType.Percent) && right == 0f)
+            {
+                throw Error(operatorToken, DivisionByZeroMessage(operatorToken));
             }
 
             switch (operatorToken.Type)
             {
-                case TokenType.Plus: return leftFloat + rightFloat;
-                case TokenType.Minus: return leftFloat - rightFloat;
-                case TokenType.Star: return leftFloat * rightFloat;
-                case TokenType.Slash: return leftFloat / rightFloat;
-                default: return leftFloat % rightFloat;
+                case TokenType.Plus: return left + right;
+                case TokenType.Minus: return left - right;
+                case TokenType.Star: return left * right;
+                case TokenType.Slash: return left / right;
+                case TokenType.Percent: return left % right;
+                default: throw UnsupportedOperator(operatorToken);
             }
         }
 
-        // Which pairs of values can be compared:
-        //   number vs number  all six operators (INT is widened if FLOAT is involved)
-        //   CHAR vs CHAR      all six, by character code ('Z' < 'a')
-        //   BOOL vs BOOL      == and <> only (a "TRUE"/"FALSE" string counts as BOOL)
-        //   text vs text      == and <> only
-        // Anything else (CHAR vs INT, BOOL vs number, ...) is a type error.
-        private object EvaluateComparison(Token operatorToken, object left, object right)
+        private static bool IsComparison(TokenType type) =>
+            type == TokenType.GreaterThan || type == TokenType.LessThan ||
+            type == TokenType.GreaterThanOrEqual || type == TokenType.LessThanOrEqual ||
+            type == TokenType.Equal || type == TokenType.NotEqual;
+
+        private static bool IsEquality(TokenType type) =>
+            type == TokenType.Equal || type == TokenType.NotEqual;
+
+        private object Compare(Token operatorToken, object left, object right)
         {
+            if (left is int leftInteger && right is int rightInteger)
+            {
+                return ApplyComparison(operatorToken, leftInteger.CompareTo(rightInteger));
+            }
+
             if (IsNumber(left) && IsNumber(right))
             {
-                int order = left is int leftInteger && right is int rightInteger
-                    ? leftInteger.CompareTo(rightInteger)
-                    : ToFloat(left).CompareTo(ToFloat(right));
-                return ApplyOrdering(operatorToken, order);
+                return ApplyComparison(operatorToken, ToFloat(left).CompareTo(ToFloat(right)));
             }
 
             if (left is char leftCharacter && right is char rightCharacter)
             {
-                return ApplyOrdering(operatorToken, leftCharacter.CompareTo(rightCharacter));
+                return ApplyComparison(operatorToken, leftCharacter.CompareTo(rightCharacter));
             }
 
-            bool isEquality = operatorToken.Type == TokenType.Equal || operatorToken.Type == TokenType.NotEqual;
-
-            if ((left is bool || right is bool) &&
-                TryGetBool(left, out bool leftBool) && TryGetBool(right, out bool rightBool))
+            if ((left is bool || right is bool)
+                && TryGetBool(left, out bool leftBoolean) && TryGetBool(right, out bool rightBoolean))
             {
-                if (!isEquality)
-                {
-                    throw Error(operatorToken, $"'{operatorToken.Lexeme}' cannot compare BOOL values.");
-                }
-                return ApplyOrdering(operatorToken, leftBool == rightBool ? 0 : 1);
+                left = leftBoolean;
+                right = rightBoolean;
             }
 
-            if (left is string leftText && right is string rightText)
+            bool sameKind = (left is bool && right is bool) || (left is string && right is string);
+            if (sameKind)
             {
-                if (!isEquality)
+                if (!IsEquality(operatorToken.Type))
                 {
-                    throw Error(operatorToken, $"'{operatorToken.Lexeme}' cannot compare text values.");
+                    throw Error(operatorToken,
+                        $"'{operatorToken.Lexeme}' cannot order {(left is bool ? "BOOL" : "text")} values; only == and <> work on them.");
                 }
-                return ApplyOrdering(operatorToken, string.CompareOrdinal(leftText, rightText));
+                return ApplyComparison(operatorToken, left.Equals(right) ? 0 : 1);
             }
 
             throw Error(operatorToken,
-                $"'{operatorToken.Lexeme}' cannot compare {DescribeType(left)} and {DescribeType(right)}.");
+                $"cannot compare {DescribeType(left)} with {DescribeType(right)}.");
         }
 
-        // Turns a CompareTo-style result (negative / zero / positive) into the
-        // answer for one relational operator.
-        private static bool ApplyOrdering(Token operatorToken, int order)
+        private static bool ApplyComparison(Token operatorToken, int order)
         {
             switch (operatorToken.Type)
             {
-                case TokenType.Greater: return order > 0;
-                case TokenType.Less: return order < 0;
-                case TokenType.GreaterEqual: return order >= 0;
-                case TokenType.LessEqual: return order <= 0;
+                case TokenType.GreaterThan: return order > 0;
+                case TokenType.LessThan: return order < 0;
+                case TokenType.GreaterThanOrEqual: return order >= 0;
+                case TokenType.LessThanOrEqual: return order <= 0;
                 case TokenType.Equal: return order == 0;
                 case TokenType.NotEqual: return order != 0;
-                default: throw new InvalidOperationException($"Unhandled comparison operator {operatorToken.Type}.");
+                default: throw UnsupportedOperator(operatorToken);
             }
         }
 
-        // AND / OR on BOOL operands. Short-circuits: when the left side already
-        // decides the answer (FALSE AND ..., TRUE OR ...) the right side is not
-        // evaluated at all.
-        private object EvaluateLogical(LogicalExpression logical)
-        {
-            Token operatorToken = logical.Operator;
-            string needsBool = $"'{operatorToken.Lexeme}' needs BOOL operands.";
+        private static RuntimeException UnsupportedOperator(Token operatorToken) =>
+            Error(operatorToken, $"operator '{operatorToken.Lexeme}' is not supported yet.");
 
-            if (!TryGetBool(Evaluate(logical.Left), out bool left))
-            {
-                throw Error(operatorToken, needsBool);
-            }
+        private static string DivisionByZeroMessage(Token operatorToken) =>
+            operatorToken.Type == TokenType.Slash ? "division by zero." : "modulo by zero.";
 
-            bool isOr = operatorToken.Type == TokenType.Or;
-            if (isOr && left) return true;
-            if (!isOr && !left) return false;
+        private static bool IsNumber(object value) => value is int || value is float;
 
-            if (!TryGetBool(Evaluate(logical.Right), out bool right))
-            {
-                throw Error(operatorToken, needsBool);
-            }
-            return right;
-        }
+        private static float ToFloat(object value) => value is int integer ? integer : (float)value;
 
-        // ======================== Types and conversion ========================
-
-        // Checks a value against a variable's declared type before it is stored,
-        // and converts it where LEXOR allows:
-        //   INT   <- INT only (a FLOAT is NOT silently truncated)
-        //   FLOAT <- FLOAT, or INT (widened)
-        //   CHAR  <- CHAR only
-        //   BOOL  <- BOOL, or exactly the string "TRUE" / "FALSE" (case-sensitive)
         private object ConvertForAssignment(TokenType dataType, object value, Token name)
         {
             switch (dataType)
@@ -442,7 +541,6 @@ namespace LEXOR
                 $"cannot assign {DescribeType(value)} to {DataTypeName(dataType)} variable '{name.Lexeme}'.");
         }
 
-        // A BOOL, or one of the two strings LEXOR uses to write a BOOL literal.
         private static bool TryGetBool(object value, out bool result)
         {
             switch (value)
@@ -462,26 +560,6 @@ namespace LEXOR
             }
         }
 
-        private static bool IsNumber(object value) => value is int || value is float;
-
-        private static float ToFloat(object value) => value is int integer ? integer : (float)value;
-
-        // Runs INT arithmetic in a checked context and turns a C# overflow into a
-        // LEXOR error, since INT is exactly 4 bytes and wrapping would hide bugs.
-        private static object CheckedInteger(Token operatorToken, Func<int> operation)
-        {
-            try
-            {
-                return operation();
-            }
-            catch (OverflowException)
-            {
-                throw Error(operatorToken, "INT overflow.");
-            }
-        }
-
-        // How a value's type is named in error messages: the LEXOR type name, or
-        // "a string" for text (LEXOR has no string type to name).
         private static string DescribeType(object value)
         {
             switch (value)
@@ -505,10 +583,6 @@ namespace LEXOR
             }
         }
 
-        // The text form of a value, used by PRINT and `&`. Numbers use the
-        // invariant culture so a FLOAT always prints with '.', whatever the
-        // machine's regional settings (3.5, not 3,5). A whole-valued FLOAT
-        // prints without a decimal part (3.0 -> "3"), C#'s default.
         private static string Stringify(object value)
         {
             switch (value)
@@ -520,8 +594,6 @@ namespace LEXOR
             }
         }
 
-        // ======================== Helpers ========================
-
         private Variable LookUp(Token name)
         {
             if (!_variables.TryGetValue(name.Lexeme, out Variable? variable))
@@ -531,8 +603,6 @@ namespace LEXOR
             return variable;
         }
 
-        // Builds (but doesn't throw) the exception, so call sites read
-        // `throw Error(...)`, matching Parser.Error.
         private static RuntimeException Error(Token token, string message)
         {
             return new RuntimeException(token, message);

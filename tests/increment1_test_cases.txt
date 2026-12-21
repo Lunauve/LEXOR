@@ -24,7 +24,7 @@
 %%  CONFIDENCE TAGS (in each test header)
 %%    [SPEC]      Output is given in the spec PDF.
 %%    [GRAMMAR]   Follows directly from the spec plus the parser decisions in
-%%                CLAUDE.md (precedence of &, NOT, etc.).
+%%                grammar.txt (precedence of &, NOT, etc.).
 %%    [PROPOSED]  The spec says nothing about this. The expected result is a
 %%                reasonable default (usually what C# does). Decide whether you
 %%                agree, and edit the expectation if you don't.

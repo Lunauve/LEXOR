@@ -8,3 +8,13 @@ F:\LEXOR\obj\Debug\LEXOR.csproj.GenerateResource.cache
 F:\LEXOR\obj\Debug\LEXOR.csproj.CoreCompileInputs.cache
 F:\LEXOR\obj\Debug\LEXOR.exe
 F:\LEXOR\obj\Debug\LEXOR.pdb
+C:\Users\njgag\OneDrive\Documents\LEXOR\bin\Debug\LEXOR.exe.config
+C:\Users\njgag\OneDrive\Documents\LEXOR\bin\Debug\LEXOR.exe
+C:\Users\njgag\OneDrive\Documents\LEXOR\bin\Debug\LEXOR.pdb
+C:\Users\njgag\OneDrive\Documents\LEXOR\obj\Debug\LEXOR.csproj.AssemblyReference.cache
+C:\Users\njgag\OneDrive\Documents\LEXOR\obj\Debug\LEXOR.Form1.resources
+C:\Users\njgag\OneDrive\Documents\LEXOR\obj\Debug\LEXOR.Properties.Resources.resources
+C:\Users\njgag\OneDrive\Documents\LEXOR\obj\Debug\LEXOR.csproj.GenerateResource.cache
+C:\Users\njgag\OneDrive\Documents\LEXOR\obj\Debug\LEXOR.csproj.CoreCompileInputs.cache
+C:\Users\njgag\OneDrive\Documents\LEXOR\obj\Debug\LEXOR.exe
+C:\Users\njgag\OneDrive\Documents\LEXOR\obj\Debug\LEXOR.pdb

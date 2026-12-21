@@ -1,4 +1,3 @@
-// Nullable scoped to this file only (see CLAUDE.md conventions).
 #nullable enable
 
 using System;
@@ -66,8 +65,6 @@ namespace LEXOR
             }
         }
 
-        // A labelled list of nodes (Declarations, Statements). An empty list is
-        // shown as "(none)" so it's clear the parser produced nothing there.
         private static void WriteGroup<TNode>(
             StringBuilder output, string indent, bool isLast, string label,
             IReadOnlyList<TNode> nodes, Action<StringBuilder, string, bool, TNode> writeNode)
@@ -122,13 +119,66 @@ namespace LEXOR
                     break;
                 }
 
+                case ScanStatement scan:
+                {
+                    string childIndent = WriteLine(output, indent, isLast, "ScanStatement");
+                    for (int index = 0; index < scan.Variables.Count; index++)
+                    {
+                        WriteLine(output, childIndent, index == scan.Variables.Count - 1, scan.Variables[index].Lexeme);
+                    }
+                    break;
+                }
+
+                case IfStatement ifStatement:
+                {
+                    string childIndent = WriteLine(output, indent, isLast, "IfStatement");
+                    string conditionIndent = WriteLine(output, childIndent, false, "Condition");
+                    WriteExpression(output, conditionIndent, true, ifStatement.Condition);
+                    WriteGroup(output, childIndent, ifStatement.ElseBranch == null, "Then", ifStatement.ThenBranch, WriteStatement);
+                    if (ifStatement.ElseBranch != null)
+                    {
+                        WriteGroup(output, childIndent, true, "Else", ifStatement.ElseBranch, WriteStatement);
+                    }
+                    break;
+                }
+
+                case ForStatement forStatement:
+                {
+                    string childIndent = WriteLine(output, indent, isLast, "ForStatement");
+                    WriteOptionalPart(output, childIndent, "Initialization", forStatement.Initialization);
+                    WriteOptionalPart(output, childIndent, "Condition", forStatement.Condition);
+                    WriteOptionalPart(output, childIndent, "Update", forStatement.Update);
+                    WriteGroup(output, childIndent, true, "Body", forStatement.Body, WriteStatement);
+                    break;
+                }
+
+                case RepeatStatement repeat:
+                {
+                    string childIndent = WriteLine(output, indent, isLast, "RepeatStatement");
+                    string conditionIndent = WriteLine(output, childIndent, false, "Condition");
+                    WriteExpression(output, conditionIndent, true, repeat.Condition);
+                    WriteGroup(output, childIndent, true, "Body", repeat.Body, WriteStatement);
+                    break;
+                }
+
                 default:
                     WriteLine(output, indent, isLast, $"<unknown statement {statement.GetType().Name}>");
                     break;
             }
         }
 
-        // ---- Expressions -------------------------------------------------------
+        private static void WriteOptionalPart(StringBuilder output, string indent, string label, Expression? part)
+        {
+            if (part == null)
+            {
+                WriteLine(output, indent, false, $"{label} (empty)");
+                return;
+            }
+
+            string partIndent = WriteLine(output, indent, false, label);
+            WriteExpression(output, partIndent, true, part);
+        }
+
 
         private static void WriteExpression(StringBuilder output, string indent, bool isLast, Expression expression)
         {
@@ -156,18 +206,29 @@ namespace LEXOR
                     break;
                 }
 
-                case BinaryExpression binary:
-                    WriteInfix(output, indent, isLast, "Binary", binary.Operator, binary.Left, binary.Right);
+                case ConcatenationExpression concatenation:
+                {
+                    string childIndent = WriteLine(output, indent, isLast, $"Concatenation {concatenation.Operator.Lexeme}");
+                    WriteExpression(output, childIndent, false, concatenation.Left);
+                    WriteExpression(output, childIndent, true, concatenation.Right);
                     break;
+                }
+
+                case BinaryExpression binary:
+                {
+                    string childIndent = WriteLine(output, indent, isLast, $"Binary {binary.Operator.Lexeme}");
+                    WriteExpression(output, childIndent, false, binary.Left);
+                    WriteExpression(output, childIndent, true, binary.Right);
+                    break;
+                }
 
                 case LogicalExpression logical:
-                    WriteInfix(output, indent, isLast, "Logical", logical.Operator, logical.Left, logical.Right);
+                {
+                    string childIndent = WriteLine(output, indent, isLast, $"Logical {logical.Operator.Lexeme}");
+                    WriteExpression(output, childIndent, false, logical.Left);
+                    WriteExpression(output, childIndent, true, logical.Right);
                     break;
-
-                case ConcatenationExpression concatenation:
-                    WriteInfix(output, indent, isLast, "Concatenation", concatenation.Operator,
-                        concatenation.Left, concatenation.Right);
-                    break;
+                }
 
                 case GroupingExpression grouping:
                 {
@@ -180,17 +241,6 @@ namespace LEXOR
                     WriteLine(output, indent, isLast, $"<unknown expression {expression.GetType().Name}>");
                     break;
             }
-        }
-
-        // Binary, Logical, and Concatenation all share the same shape: an
-        // operator label with a left and a right child.
-        private static void WriteInfix(
-            StringBuilder output, string indent, bool isLast, string kind,
-            Token operatorToken, Expression left, Expression right)
-        {
-            string childIndent = WriteLine(output, indent, isLast, $"{kind} {operatorToken.Lexeme}");
-            WriteExpression(output, childIndent, false, left);
-            WriteExpression(output, childIndent, true, right);
         }
 
         // Shows a literal's value together with its runtime type, so INT 5,
